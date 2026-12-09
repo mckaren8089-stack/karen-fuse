@@ -154,7 +154,7 @@
 
       <div class="calculator-controls">
         <label>مرجع قیمت
-          <select id="calcReference">
+          <select id="calcReference" autocomplete="off">
             <option value="market">اجماع بازار</option>
             <option value="manual">قیمت دستی</option>
           </select>
@@ -163,14 +163,14 @@
           <input id="calcFee" autocomplete="off" inputmode="decimal" value="0.5" />
         </label>
         <label>مبلغ تومان
-          <input id="calcToman" autocomplete="off" class="calc-big-input" inputmode="numeric" value="۵۰٬۰۰۰٬۰۰۰" />
+          <input id="calcToman" autocomplete="off" class="calc-big-input" inputmode="numeric" />
         </label>
         <label>مقدار طلا (گرم)
-          <input id="calcGold" autocomplete="off" class="calc-big-input" inputmode="decimal" value="۱" />
+          <input id="calcGold" autocomplete="off" class="calc-big-input" inputmode="decimal" />
         </label>
       </div>
       <label id="calcManualPriceLabel" class="estimate-manual" hidden>قیمت دستی هر گرم طلای ۱۸ عیار (تومان)
-        <input id="calcManualPrice" autocomplete="off" inputmode="numeric" autocomplete="off" />
+        <input id="calcManualPrice" autocomplete="off" inputmode="numeric" />
       </label>
       <div id="calcError" class="form-hint warn" role="status"></div>
       <div id="calcReferenceNote" class="form-hint">—</div>
