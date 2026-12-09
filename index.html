@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
-        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.4.2</span></div>
+        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.5.0</span></div>
         <span class="brand-sub">نبض چندمنبعی بازار طلا، دلار و اونس</span>
       </div>
     </div>
@@ -193,15 +193,15 @@
       </article>
     </section>
 
-    <section class="panel calculator-panel">
+    <section class="panel calculator-panel" id="calculatorPanel">
       <div class="section-title">
         <div>
           <span class="kicker">پیش‌فاکتور لحظه‌ای</span>
           <h2>تومان ↔ طلا با کارمزد واقعی</h2>
         </div>
-        <div class="trade-switch" role="tablist">
-          <button id="calcBuy" class="trade-btn active" type="button">خرید</button>
-          <button id="calcSell" class="trade-btn" type="button">فروش</button>
+        <div class="trade-switch" role="group" aria-label="نوع معامله">
+          <button id="calcBuy" class="trade-btn active" aria-pressed="true" type="button">خرید</button>
+          <button id="calcSell" class="trade-btn" aria-pressed="false" type="button">فروش</button>
         </div>
       </div>
 
@@ -210,6 +210,7 @@
           <select id="calcReference">
             <option value="market">اجماع بازار</option>
             <option value="blu">تخمین Blu</option>
+            <option value="manual">قیمت دستی</option>
           </select>
         </label>
         <label>کارمزد (%)
@@ -222,10 +223,14 @@
           <input id="calcGold" class="calc-big-input" inputmode="decimal" value="۱" />
         </label>
       </div>
+      <label id="calcManualPriceLabel" class="estimate-manual" hidden>قیمت دستی هر گرم طلای ۱۸ عیار (تومان)
+        <input id="calcManualPrice" inputmode="numeric" autocomplete="off" />
+      </label>
+      <div id="calcError" class="form-hint warn" role="status"></div>
       <div id="calcReferenceNote" class="form-hint">—</div>
 
       <div class="invoice-card">
-        <div class="invoice-title">Estimate / پیش‌فاکتور</div>
+        <div class="invoice-title">پیش‌نمایش محاسبه</div>
         <div class="invoice-grid">
           <div><span>جهت</span><strong id="invoiceDirection">—</strong></div>
           <div><span>قیمت مرجع ۱۸ عیار</span><strong id="invoiceReference">—</strong></div>
@@ -241,6 +246,27 @@
         </div>
       </div>
       <div class="calculator-help">هرکدام از «تومان» یا «گرم» را تغییر بده؛ فیلد دیگر بر اساس قیمت مرجع همان لحظه و کارمزد انتخابی محاسبه می‌شود.</div>
+      <section id="estimateSheet" class="estimate-sheet" aria-labelledby="estimateTitle">
+        <div class="estimate-header">
+          <div><span class="kicker">طلای ۱۸ عیار · تومان</span><h3 id="estimateTitle">کارن فیوز | پیش‌فاکتور طلا</h3></div>
+          <button id="estimateAdd" class="soft-btn" type="button" disabled>افزودن محاسبه به پیش‌فاکتور</button>
+        </div>
+        <p class="estimate-disclaimer">این برگه تخمینی است، نه فاکتور رسمی. تنها کارمزد واردشده در محاسبه لحاظ شده است. ردیف‌ها در همین مرورگر ذخیره می‌شوند.</p>
+        <div id="estimateEmpty" class="form-hint">هنوز ردیفی نیست. یک محاسبه را به پیش‌فاکتور اضافه کنید.</div>
+        <div id="estimateTableWrap" class="estimate-table-wrap" tabindex="0" role="region" aria-label="جدول پیش‌فاکتور؛ قابل پیمایش" hidden>
+          <table class="estimate-table">
+            <caption>ریز معاملات</caption>
+            <thead><tr><th scope="col">ردیف</th><th scope="col">نوع و مرجع</th><th scope="col">وزن (گرم)</th><th scope="col">قیمت واحد</th><th scope="col">بهای طلا</th><th scope="col">کارمزد</th><th scope="col">مبلغ نهایی</th><th scope="col" class="estimate-remove">حذف ردیف</th></tr></thead>
+            <tbody id="estimateRows"></tbody>
+          </table>
+        </div>
+        <div id="estimateTotals" class="estimate-totals" aria-label="جمع خرید و فروش"></div>
+        <div class="estimate-actions">
+          <button id="estimatePrint" class="soft-btn" type="button" disabled>چاپ / ذخیرهٔ PDF</button>
+          <button id="estimateMarkdown" class="soft-btn" type="button" disabled>ذخیرهٔ متنی (Markdown)</button>
+        </div>
+        <p id="estimateStatus" class="form-hint" role="status"></p>
+      </section>
     </section>
 
     <details class="panel utility-panel">
@@ -268,7 +294,7 @@
     </details>
   </main>
 
-  <footer>دادهٔ Blu فقط روی دستگاه شما ذخیره می‌شود • Karen Fuse V0.4.2</footer>
+  <footer>دادهٔ Blu فقط روی دستگاه شما ذخیره می‌شود • Karen Fuse V0.5.0</footer>
   <script src="calc.js"></script>
   <script src="app.js"></script>
 </body>

@@ -28,3 +28,12 @@ assert "asset-source-group" in app, "source rendering must be grouped by asset"
 
 assert "setLineDash([6,6])" in app, "intraday collection gaps must render as dashed bridges"
 assert "Mark every real observation" in app, "sparse chart windows must show real observation markers"
+
+for id_ in ("estimateSheet", "estimateRows", "estimateTotals", "estimatePrint", "estimateMarkdown", "calcManualPrice"):
+    assert id_ in present, f"missing estimate element {id_}"
+assert 'aria-pressed="true"' in html
+assert "#calculatorPanel> :not(#estimateSheet)" in css, "PDF must exclude the live calculator"
+assert 'window.print()' in app
+assert "'karenFuse.estimate.v1'" in app, "invoice storage must be separate from market records"
+assert 'estimate-table thead{display:table-header-group}' in css, "multi-page PDF needs repeated column headers"
+print("invoice-ui-contract: ok")

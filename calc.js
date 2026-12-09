@@ -119,5 +119,54 @@
     };
   }
 
-  return {calculate,bluBasis};
+  function parseEstimateInput(raw){
+    const value=String(raw??'').trim()
+      .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+      .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/٫/g,'.');
+    if(!/^(?:[0-9]+|[0-9]{1,3}(?:[٬,][0-9]{3})+)(?:\.[0-9]+)?$/.test(value)) return null;
+    const parsed=Number(value.replace(/[٬,]/g,''));
+    return Number.isFinite(parsed) && parsed<=Number.MAX_SAFE_INTEGER?parsed:null;
+  }
+
+  // Rebuild a frozen line from its inputs, never trust saved subtotals.
+  function invoiceLine(input){
+    if(!input || !['buy','sell'].includes(input.direction) ||
+      !['gold','toman'].includes(input.inputType) ||
+      !['manual','market','blu','market-fallback'].includes(input.source) ||
+      !Number.isFinite(input.feePct) || !Number.isFinite(input.inputValue) ||
+      !Number.isFinite(input.price)) return null;
+    const r=calculate(input);
+    if(!r) return null;
+    const gold=r.direction==='buy'&&r.inputType==='toman'?r.finalResult:r.gold;
+    const baseToman=Math.round(r.commodityToman??r.grossToman);
+    const finalToman=Math.round(r.totalToman??r.netToman??r.targetNetToman);
+    const feeToman=Math.abs(finalToman-baseToman);
+    if(!Number.isFinite(gold)||gold<=0||!Number.isSafeInteger(baseToman)||
+      !Number.isSafeInteger(finalToman)||baseToman<=0||finalToman<=0) return null;
+    const at=typeof input.at==='string'&&Number.isFinite(Date.parse(input.at))?input.at:null;
+    const referenceAt=typeof input.referenceAt==='string'&&Number.isFinite(Date.parse(input.referenceAt))?input.referenceAt:null;
+    if(!at) return null;
+    return {
+      direction:r.direction,inputType:r.inputType,inputValue:r.inputValue,price:r.referencePrice,
+      feePct:input.feePct,source:input.source,at,referenceAt,gold,baseToman,feeToman,finalToman
+    };
+  }
+
+  function invoiceTotals(lines){
+    const totals={};
+    for(const direction of ['buy','sell']){
+      const rows=lines.filter(row=>row.direction===direction);
+      if(!rows.length) continue;
+      const t=rows.reduce((sum,line)=>({
+        gold:sum.gold+line.gold,baseToman:sum.baseToman+line.baseToman,
+        feeToman:sum.feeToman+line.feeToman,finalToman:sum.finalToman+line.finalToman
+      }),{gold:0,baseToman:0,feeToman:0,finalToman:0});
+      if(!Number.isFinite(t.gold)||['baseToman','feeToman','finalToman'].some(k=>!Number.isSafeInteger(t[k]))) return null;
+      totals[direction]={...t,averagePrice:t.baseToman/t.gold,effectivePrice:t.finalToman/t.gold,count:rows.length};
+    }
+    return totals;
+  }
+
+  return {calculate,bluBasis,parseEstimateInput,invoiceLine,invoiceTotals};
 });

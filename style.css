@@ -262,3 +262,59 @@ footer{text-align:center;color:#63788f;font-size:.62rem;padding:0 14px 24px}
   .invoice-grid{grid-template-columns:1fr}
   .invoice-grid .invoice-final{grid-column:auto}
 }
+
+/* The detachable estimate is a local, print-friendly document, not a live price grid. */
+.estimate-manual{display:block;margin-top:10px;max-width:400px}
+.estimate-manual[hidden],.estimate-table-wrap[hidden],#estimateEmpty[hidden]{display:none}
+.calculator-panel input[aria-invalid="true"]{border-color:var(--red)}
+.estimate-sheet{margin-top:19px;padding:16px;border:1px solid rgba(82,215,232,.22);border-radius:15px;background:rgba(3,15,25,.45)}
+.estimate-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.estimate-header h3{margin:.2em 0;font-size:1.05rem}
+.estimate-disclaimer{font-size:.74rem;color:var(--muted);line-height:1.7}
+.estimate-table-wrap{overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.estimate-table{width:100%;border-collapse:collapse;text-align:start;color:inherit}
+.estimate-table caption{text-align:start;font-size:.72rem;font-weight:bold;padding:.6em .9em}
+.estimate-table th,.estimate-table td{padding:.55em .65em;text-align:start;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.14);font-size:.73rem}
+.estimate-table th{background:rgba(82,215,232,.1);white-space:nowrap}
+.estimate-table td{white-space:nowrap;font-variant-numeric:tabular-nums}
+.estimate-table td small{display:block;font-size:.65rem;color:var(--muted)}
+.estimate-table .estimate-final{font-weight:700;color:var(--gold)}
+.estimate-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.8em;margin-top:12px}
+.estimate-totals section{padding:.75em;background:rgba(82,215,232,.06);border:1px solid rgba(82,215,232,.14);border-radius:9px}
+.estimate-totals h4{margin:0 0 .55em;font-size:.86rem}
+.estimate-totals dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4em .65em;font-size:.72rem}
+.estimate-totals dd{margin:0;font-variant-numeric:tabular-nums}
+.estimate-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.estimate-sheet button:disabled{opacity:.55;cursor:not-allowed}
+.estimate-table-wrap:focus-visible,.estimate-sheet button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:540px){
+  .estimate-sheet{padding:12px}
+  .estimate-header button{width:100%}
+  .estimate-table-wrap{margin-inline:0}
+}
+
+@media print{
+  @page{size:A4;margin:12mm}
+  body:has(#estimateTableWrap:not([hidden])){color:#111;background:#fff;min-height:0}
+  body:has(#estimateTableWrap:not([hidden]))>.appbar,
+  body:has(#estimateTableWrap:not([hidden]))>footer,
+  body:has(#estimateTableWrap:not([hidden]))>.dashboard> :not(#calculatorPanel),
+  body:has(#estimateTableWrap:not([hidden])) #calculatorPanel> :not(#estimateSheet),
+  #estimateSheet .estimate-actions,#estimateSheet button,#estimateStatus,.estimate-table .estimate-remove{display:none!important}
+  body:has(#estimateTableWrap:not([hidden]))>.dashboard,
+  body:has(#estimateTableWrap:not([hidden])) #calculatorPanel,
+  #estimateSheet{
+    display:block;width:100%;max-width:none;margin:0;padding:0;background:#fff;color:#111;border:none;box-shadow:none;overflow:visible
+  }
+  #estimateSheet .kicker,#estimateSheet .estimate-disclaimer,#estimateSheet td small{color:#333}
+  .estimate-table-wrap{overflow:visible;border:0;border-radius:0}
+  .estimate-table{width:100%}
+  .estimate-table thead{display:table-header-group}
+  .estimate-table th,.estimate-table td{
+    color:#111!important;background:#fff;border:1px solid #999;padding:3pt;font-size:9pt;white-space:normal;overflow-wrap:anywhere
+  }
+  .estimate-table td small{font-size:7.5pt}
+  .estimate-table tr,.estimate-totals section{break-inside:avoid}
+  .estimate-totals{display:block}
+  .estimate-totals section{color:#111;background:#fff;border:1px solid #999;margin-top:7pt}
+}
