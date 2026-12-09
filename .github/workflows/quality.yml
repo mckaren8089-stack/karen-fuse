@@ -46,12 +46,26 @@ jobs:
         run: node scripts/test_calc.js
       - name: Validate UI contract
         run: python scripts/test_ui_contract.py
+
+  live-market:
+    name: Live market integration
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: "3.12"
       - name: Probe XAU and TGJU historical sources
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         run: python scripts/collect_prices.py --probe
       - name: Run collector integration
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        id: collect
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: python scripts/collect_prices.py
       - name: Validate generated data contract
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
         run: python scripts/test_data_contract.py
