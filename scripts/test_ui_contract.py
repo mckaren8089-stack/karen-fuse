@@ -34,6 +34,14 @@ for id_ in ("estimateSheet", "estimateRows", "estimateTotals", "estimatePrint", 
 assert 'aria-pressed="true"' in html
 assert "#calculatorPanel> :not(#estimateSheet)" in css, "PDF must exclude the live calculator"
 assert 'window.print()' in app
-assert "'karenFuse.estimate.v1'" in app, "invoice storage must be separate from market records"
+assert not re.search(r"\b(localStorage|sessionStorage|indexedDB)\b", app), "invoice must stay only in current page memory"
+assert not re.search(r"\bblu\b|بلو", html + app, re.I), "discontinued price source must not ship"
 assert 'estimate-table thead{display:table-header-group}' in css, "multi-page PDF needs repeated column headers"
 print("invoice-ui-contract: ok")
+
+assert app.count("fetch(") == 1, "market snapshot reader must be the only network gateway"
+assert "credentials:'omit',referrerPolicy:'no-referrer'" in app
+assert set(re.findall(r"fetchJson\(RAW_BASE\+'(/[^']+)'\)", app)) == {"/latest.json", "/history.json", "/consensus_history.json", "/tgju_history.json"}
+assert "let estimateRows=[]" in app and "estimateRows=rows" in app
+assert 'toman: null' in app and 'gold: null' in app and 'manualPrice: null' in app
+print("invoice-privacy-network-contract: ok")

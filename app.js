@@ -1,18 +1,14 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.5.0';
-  const ESTIMATE_KEY = 'karenFuse.estimate.v1';
+  const VERSION = '0.6.0';
   const ESTIMATE_LIMIT = 100;
-  const STORE_KEY = 'karenFuse.v04';
-  const LEGACY_KEYS = ['karenFuse.v03','karenFuse.v02'];
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
   const EXPECTED_DATA_SECONDS = 300;
   const LATEST_POLL_MS = 60_000;
   const HISTORY_POLL_MS = 315_000;
   const LONG_HISTORY_POLL_MS = 30 * 60_000;
   const LOCAL_HISTORY_LIMIT = 1000;
-  const MANUAL_REF_TTL_MS = 60 * 60 * 1000;
   const GAP_WARN_MS = 45 * 60 * 1000;
 
   const nf = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
@@ -30,24 +26,16 @@
     'refreshMarket','sourceGrid','sourceFooter',
     'chartTitle','marketChart','chartEmpty','chartTooltip','chartSource','chartLastPoint','chartGap',
     'rangeChange','rangeLow','rangeHigh','rangeCoverage',
-    'sampleCount','bluReferenceDisplay','referenceMode','calRef','calBuy','calSell','calNote',
-    'saveCalibration','calibrationResult','calibrationPreview',
-    'estBluBuy','estBluSell','basisBuyLabel','basisSellLabel','basisChart',
     'calcBuy','calcSell','calcReference','calcFee','calcToman','calcGold','calcReferenceNote',
     'invoiceDirection','invoiceReference','invoiceInput','invoiceGross','invoiceFeePct','invoiceFeeAmount',
     'invoiceFinal','invoiceTimestamp','invoiceSourceCount','invoiceSpread','invoiceQuality',
     'calcManualPriceLabel','calcManualPrice','calcError','estimateAdd','estimateEmpty',
-    'estimateTableWrap','estimateRows','estimateTotals','estimatePrint','estimateMarkdown','estimateStatus',
-    'manualRef','setManualRef','clearManualRef',
-    'historyList','exportJson','importJson','clearData'
+    'estimateTableWrap','estimateRows','estimateTotals','estimatePrint','estimateMarkdown','estimateStatus'
   ];
   const els = Object.fromEntries(ids.map(id => [id, $(id)]));
 
-  const defaults = {
+  const state = {
     version: VERSION,
-    calibrations: [],
-    manualReference: null,
-    manualReferenceAt: null,
     calculator: {
       direction: 'buy',
       reference: 'market',
@@ -55,15 +43,14 @@
       buyFeePct: 0.5,
       sellFeePct: 0.5,
       lastInput: 'toman',
-      toman: 50_000_000,
-      gold: 1
+      toman: null,
+      gold: null
     },
     lastMarket: null,
     marketHistory: []
   };
 
-  let state = load();
-  let estimateRows=loadEstimate();
+  let estimateRows=[];
   let currentEstimate=null;
   let latest = state.lastMarket || null;
   let history = Array.isArray(state.marketHistory) ? state.marketHistory : [];
@@ -74,52 +61,8 @@
   let chartHoverIndex = null;
   let chartRender = null;
   let chartHoverTimer = null;
-  let calRefTouched = false;
   let refreshBusy = false;
 
-  function clone(v){ return JSON.parse(JSON.stringify(v)); }
-  function merge(target, src){
-    if(!src || typeof src !== 'object') return target;
-    for(const k of Object.keys(src)){
-      if(src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && target[k] && typeof target[k] === 'object' && !Array.isArray(target[k])) merge(target[k], src[k]);
-      else target[k] = src[k];
-    }
-    return target;
-  }
-  function load(){
-    let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch {}
-    if(!raw){
-      for(const key of LEGACY_KEYS){
-        try {
-          const legacy = JSON.parse(localStorage.getItem(key) || 'null');
-          if(legacy){ raw = legacy; break; }
-        } catch {}
-      }
-    }
-    const s = merge(clone(defaults), raw || {});
-    if(raw?.settings && !raw?.calculator){
-      const legacyFee=Number(raw.settings.feePct);
-      if(Number.isFinite(legacyFee)){
-        s.calculator.buyFeePct=legacyFee;
-        s.calculator.sellFeePct=legacyFee;
-      }
-      const legacyCapital=Number(raw.settings.tradeCapital);
-      if(legacyCapital>0) s.calculator.toman=legacyCapital;
-    }
-    s.version=VERSION;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {}
-    return s;
-  }
-  function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
-
-  function num(v){
-    if(v == null) return NaN;
-    return Number(String(v)
-      .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-      .replace(/[٬,\s]/g,'')
-      .replace('٫','.'));
-  }
   function money(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? nf.format(Math.round(Number(v))) : '—'; }
   function grams(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? gf.format(Number(v)) : '—'; }
   function xauMoney(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? '$' + xf.format(Number(v)) : '—'; }
@@ -147,70 +90,12 @@
     const level=typeof q==='string'?q:q?.level;
     return ({high:'بالا',medium:'متوسط',low:'پایین',single_source:'تک‌منبع',unavailable:'ناموجود'})[level] || '—';
   }
-  function formatMoneyField(el){
-    const v=num(el?.value);
-    if(el && v>0) el.value=nf.format(Math.round(v));
-  }
-  function formatGoldField(el){
-    const v=num(el?.value);
-    if(el && v>0) el.value=gf.format(v);
-  }
-
   function marketConsensusPrice(){
     return Number(latest?.consensus?.gold18_toman || 0) || null;
   }
-  function manualRefState(){
-    const value=Number(state.manualReference);
-    if(!(value>0)) return {value:null,active:false,expired:false,ageMs:Infinity};
-    const at=Number(state.manualReferenceAt||0);
-    const ageMs=at>0?Math.max(0,Date.now()-at):Infinity;
-    return {value,active:ageMs<=MANUAL_REF_TTL_MS,expired:ageMs>MANUAL_REF_TTL_MS,ageMs};
-  }
-  function refPrice(){
-    const manual=manualRefState();
-    if(manual.active) return manual.value;
-    return marketConsensusPrice();
-  }
-
-  function calParts(raw){
-    const ts=raw?.timestamp ?? raw?.at;
-    let at;
-    if(typeof ts==='number') at=ts;
-    else at=new Date(ts || 0).getTime();
-    const ref=Number(raw?.reference_gold18 ?? raw?.ref);
-    const buy=Number(raw?.blu_buy_quote ?? raw?.buy);
-    const sell=Number(raw?.blu_sell_quote ?? raw?.sell);
-    return {
-      at:Number.isFinite(at)&&at>0?at:Date.now(),
-      timestamp:new Date(Number.isFinite(at)&&at>0?at:Date.now()).toISOString(),
-      ref,buy,sell,
-      note:String(raw?.note || '').slice(0,280)
-    };
-  }
-
-  function validCalibrationValues(ref,buy,sell){
-    const plausible=v=>Number.isFinite(v)&&v>=1_000_000&&v<=100_000_000;
-    return plausible(ref)&&plausible(buy)&&plausible(sell);
-  }
-
-  function basisModel(){
-    if(!window.KarenCalc?.bluBasis) return {buy:0,sell:0,count:0,latestAt:null};
-    return window.KarenCalc.bluBasis(state.calibrations,{
-      windowHours:72,
-      maxSamples:8,
-      maxDeltaPct:2.5
-    });
-  }
-
-  function estimates(){
-    const ref=refPrice(), b=basisModel();
-    if(!ref) return {ref:null,b,buy:null,sell:null};
-    return {ref,b,buy:ref*(1+b.buy/100),sell:ref*(1+b.sell/100)};
-  }
-
   async function fetchJson(url){
     const sep=url.includes('?')?'&':'?';
-    const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(url+sep+'t='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
     if(!r.ok) throw new Error('HTTP '+r.status);
     return r.json();
   }
@@ -227,12 +112,10 @@
       includeLong?fetchJson(RAW_BASE+'/tgju_history.json'):Promise.resolve(null)
     ];
     const [latestResult,historyResult,compactResult,dailyResult]=await Promise.allSettled(tasks);
-    let changed=false;
 
     if(latestResult.status==='fulfilled'){
       latest=latestResult.value;
       state.lastMarket=latest;
-      changed=true;
     }else{
       latest=state.lastMarket;
       console.warn('latest refresh failed',latestResult.reason);
@@ -243,8 +126,7 @@
         const points=Array.isArray(historyResult.value?.points)?historyResult.value.points:[];
         history=points;
         state.marketHistory=points.slice(-LOCAL_HISTORY_LIMIT);
-        changed=true;
-      }else{
+        }else{
         history=Array.isArray(state.marketHistory)?state.marketHistory:[];
         console.warn('history refresh failed',historyResult.reason);
       }
@@ -259,7 +141,7 @@
       else console.warn('TGJU daily history refresh failed',dailyResult.reason);
     }
 
-    if(changed) save();
+
     refreshBusy=false;
     if(els.refreshMarket) els.refreshMarket.textContent='↻';
     renderAll();
@@ -659,114 +541,8 @@
     ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
   }
 
-  function autoFillCalibrationReference(){
-    const r=refPrice(),manual=manualRefState();
-    els.bluReferenceDisplay.textContent=r?money(r)+' تومان':'—';
-    if(manual.active){
-      els.referenceMode.textContent='دستی • '+nf.format(Math.max(1,Math.round(manual.ageMs/60000)))+'د';
-    }else if(manual.expired){
-      els.referenceMode.textContent='دستی منقضی • اجماع';
-    }else{
-      els.referenceMode.textContent='اجماع';
-    }
-    if(r && (!calRefTouched || !num(els.calRef.value))) els.calRef.value=nf.format(Math.round(r));
-  }
-
-  function validateCalibration(ref,buy,sell,{interactive=false}={}){
-    if(!validCalibrationValues(ref,buy,sell)) return 'اعداد خارج از محدوده معتبر طلای ۱۸ عیار هستند.';
-    const maxDeviation=Math.max(Math.abs(buy/ref-1),Math.abs(sell/ref-1))*100;
-    if(maxDeviation>10) return 'اختلاف با مرجع بیش از ۱۰٪ است؛ احتمال خطای ورود عدد زیاد است.';
-    if(interactive && maxDeviation>3){
-      if(!confirm('اختلاف یکی از قیمت‌ها با مرجع '+pf.format(maxDeviation)+'٪ است. از ثبت این نمونه مطمئنی؟')) return 'ثبت نمونه لغو شد.';
-    }
-    return '';
-  }
-
-  function normalizeCalibration(raw){
-    const p=calParts(raw);
-    if(validateCalibration(p.ref,p.buy,p.sell)) return null;
-    return {
-      timestamp:p.timestamp,
-      reference_gold18:p.ref,
-      blu_buy_quote:p.buy,
-      blu_sell_quote:p.sell,
-      note:p.note || ''
-    };
-  }
-
-  function previewCalibration(){
-    const ref=num(els.calRef.value),buy=num(els.calBuy.value),sell=num(els.calSell.value);
-    if(!(ref>0&&buy>0&&sell>0)){
-      els.calibrationPreview.textContent='قبل از ثبت، اختلاف خرید و فروش با مرجع اینجا دیده می‌شود.';
-      els.calibrationPreview.className='form-hint';
-      return;
-    }
-    const db=(buy/ref-1)*100,ds=(sell/ref-1)*100;
-    const maxDev=Math.max(Math.abs(db),Math.abs(ds));
-    els.calibrationPreview.textContent='خرید '+signedPct(db)+' • فروش '+signedPct(ds)+' نسبت به مرجع';
-    els.calibrationPreview.className='form-hint '+(maxDev>10?'neg':maxDev>3?'warn':'pos');
-  }
-
-  function renderBlu(){
-    const e=estimates(),b=e.b;
-    els.sampleCount.textContent=nf.format(state.calibrations.length)+' نمونه';
-    els.estBluBuy.textContent=e.buy?money(e.buy):'—';
-    els.estBluSell.textContent=e.sell?money(e.sell):'—';
-    els.basisBuyLabel.textContent=pct(b.buy);
-    els.basisSellLabel.textContent=pct(b.sell);
-    if(b.latestAt){
-      els.estBluBuy.title='مبتنی بر آخرین نمونه معتبر Blu: '+dtf.format(new Date(b.latestAt));
-      els.estBluSell.title=els.estBluBuy.title;
-    }
-    autoFillCalibrationReference();
-    renderBluHistory();
-    drawBasisChart();
-    previewCalibration();
-  }
-
-  function drawBasisChart(){
-    const {ctx,W,H}=prepareCanvas(els.basisChart);ctx.clearRect(0,0,W,H);
-    const arr=state.calibrations.map(calParts).filter(r=>validCalibrationValues(r.ref,r.buy,r.sell)).slice(-30);
-    if(arr.length<2){
-      ctx.fillStyle='#8095aa';ctx.font='11px Tahoma';ctx.textAlign='center';
-      ctx.fillText('با چند نمونه، روند Basis اینجا شکل می‌گیرد.',W/2,H/2);return;
-    }
-    const vals=arr.flatMap(r=>[(r.buy/r.ref-1)*100,(r.sell/r.ref-1)*100]);
-    const mn=Math.min(...vals),mx=Math.max(...vals),span=Math.max(.2,mx-mn);
-    const x=i=>8+i*(W-16)/(arr.length-1),y=v=>H-8-(v-(mn-span*.1))*(H-16)/(span*1.2);
-    [[ '#f6c453','buy' ],[ '#35d79d','sell' ]].forEach(([color,key])=>{
-      ctx.beginPath();
-      arr.forEach((r,i)=>{
-        const v=(r[key]/r.ref-1)*100;
-        i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v));
-      });
-      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
-    });
-  }
-
-  function renderBluHistory(){
-    const rows=state.calibrations.slice().reverse().slice(0,20).map(calParts);
-    els.historyList.innerHTML=rows.length?rows.map(r=>
-      '<div class="history-item">'+
-      '<span>'+dtf.format(new Date(r.at))+'</span>'+
-      '<span>مرجع <b>'+money(r.ref)+'</b></span>'+
-      '<span>خرید <b>'+money(r.buy)+'</b></span>'+
-      '<span>فروش <b>'+money(r.sell)+'</b></span>'+
-      (r.note?'<span class="history-note">'+escapeHtml(r.note)+'</span>':'')+
-      '</div>'
-    ).join(''):'<div class="form-hint">هنوز نمونه‌ای ثبت نشده است.</div>';
-  }
-
   function selectedCalcPrice(){
-    const direction=state.calculator.direction;
     if(state.calculator.reference==='manual') return {price:window.KarenCalc.parseEstimateInput(els.calcManualPrice.value),label:'قیمت دستی',source:'manual'};
-    if(state.calculator.reference==='blu'){
-      const e=estimates();
-      if(e.b.count>0 && Number(direction==='buy'?e.buy:e.sell)>0){
-        return {price:Number(direction==='buy'?e.buy:e.sell),label:'تخمین Blu',source:'blu',referenceAt:e.b.latestAt,fallback:false};
-      }
-      return {price:marketConsensusPrice(),label:'اجماع بازار',source:'market-fallback',referenceAt:snapshotTs(),fallback:true};
-    }
     return {price:marketConsensusPrice(),label:'اجماع بازار',source:'market',referenceAt:snapshotTs(),fallback:false};
   }
 
@@ -791,17 +567,11 @@
     if(document.activeElement!==els.calcFee) els.calcFee.value=feeText(fee);
 
     const selected=selectedCalcPrice();
-    const b=basisModel();
-    const bluAge=b.latestAt?ageLabel(b.latestAt):'—';
     const marketAge=ageLabel(snapshotTs());
     els.calcReferenceNote.textContent=selected.source==='manual'
-      ? 'قیمت دستی تنها در ماشین‌حساب استفاده می‌شود و قیمت بازار یا کالیبراسیون Blu را تغییر نمی‌دهد.'
-      : selected.fallback
-      ? 'هنوز نمونه Blu معتبر نداریم؛ محاسبه فعلاً با اجماع بازار انجام می‌شود.'
-      : selected.label==='تخمین Blu'
-        ? 'مرجع: تخمین Blu • آخرین نمونه Blu '+bluAge+' پیش • Snapshot بازار '+marketAge+' پیش'
-        : 'مرجع: اجماع بازار • Snapshot '+marketAge+' پیش';
-    els.calcReferenceNote.className='form-hint '+(selected.fallback?'warn':'');
+      ? 'قیمت دستی فقط در این ماشین‌حساب استفاده می‌شود و نرخ بازار را تغییر نمی‌دهد.'
+      : snapshotTs()? 'مرجع: اجماع بازار • آخرین نمونه '+marketAge+' پیش' : 'مرجع: اجماع بازار • هنوز نرخی دریافت نشده است.';
+    els.calcReferenceNote.className='form-hint';
 
     const inputType=c.lastInput==='gold'?'gold':'toman';
     const sourceField=inputType==='gold'?els.calcGold:els.calcToman;
@@ -851,7 +621,6 @@
     renderOverview();
     renderSources();
     drawMarketChart();
-    renderBlu();
     renderCalculator();
   }
 
@@ -882,92 +651,40 @@
   els.marketChart.addEventListener('pointercancel',()=>clearChartHover(0));
   els.marketChart.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')clearChartHover(0);});
 
-  [els.calRef,els.calBuy,els.calSell].forEach(el=>{
-    el.addEventListener('input',()=>{if(el===els.calRef)calRefTouched=true;previewCalibration();});
-    el.addEventListener('blur',()=>{formatMoneyField(el);previewCalibration();});
-  });
-
-  els.saveCalibration.addEventListener('click',()=>{
-    const ref=num(els.calRef.value),buy=num(els.calBuy.value),sell=num(els.calSell.value);
-    if(!(ref>0&&buy>0&&sell>0)){
-      els.calibrationResult.textContent='مرجع، خرید Blu و فروش Blu را کامل وارد کن.';return;
-    }
-    const issue=validateCalibration(ref,buy,sell,{interactive:true});
-    if(issue){els.calibrationResult.textContent=issue;return;}
-    const row=normalizeCalibration({
-      timestamp:new Date().toISOString(),
-      reference_gold18:ref,
-      blu_buy_quote:buy,
-      blu_sell_quote:sell,
-      note:els.calNote.value.trim()
-    });
-    if(!row){els.calibrationResult.textContent='نمونه معتبر نیست.';return;}
-    state.calibrations.push(row);
-    if(state.calibrations.length>1000) state.calibrations=state.calibrations.slice(-1000);
-    save();
-    const p=calParts(row);
-    els.calibrationResult.textContent='ثبت شد • Basis خرید '+signedPct((p.buy/p.ref-1)*100)+' • فروش '+signedPct((p.sell/p.ref-1)*100);
-    els.calBuy.value='';els.calSell.value='';els.calNote.value='';calRefTouched=false;
-    renderBlu();renderCalculator();
-  });
-
-  els.setManualRef.addEventListener('click',()=>{
-    const v=num(els.manualRef.value);
-    if(v>=1_000_000&&v<=100_000_000){
-      state.manualReference=Math.round(v);
-      state.manualReferenceAt=Date.now();
-      save();calRefTouched=false;renderBlu();renderCalculator();
-    }else alert('مرجع دستی معتبر نیست.');
-  });
-  els.clearManualRef.addEventListener('click',()=>{
-    state.manualReference=null;state.manualReferenceAt=null;els.manualRef.value='';
-    save();calRefTouched=false;renderBlu();renderCalculator();
-  });
-  els.manualRef.addEventListener('blur',()=>formatMoneyField(els.manualRef));
-
   function setCalcDirection(direction){
     state.calculator.direction=direction;
     els.calcFee.value=feeText(currentCalcFee());
-    save();renderCalculator();
+    renderCalculator();
   }
   els.calcBuy.addEventListener('click',()=>setCalcDirection('buy'));
   els.calcSell.addEventListener('click',()=>setCalcDirection('sell'));
   els.calcReference.addEventListener('change',()=>{
-    state.calculator.reference=['blu','manual'].includes(els.calcReference.value)?els.calcReference.value:'market';
-    save();renderCalculator();
+    state.calculator.reference=els.calcReference.value==='manual'?els.calcReference.value:'market';
+    renderCalculator();
   });
   els.calcFee.addEventListener('input',()=>{
     const v=window.KarenCalc.parseEstimateInput(els.calcFee.value);
     if(state.calculator.direction==='buy') state.calculator.buyFeePct=v;
     else state.calculator.sellFeePct=v;
-    save();renderCalculator();
+    renderCalculator();
   });
   els.calcManualPrice.addEventListener('input',()=>{
     state.calculator.manualPrice=window.KarenCalc.parseEstimateInput(els.calcManualPrice.value);
-    save();renderCalculator();
+    renderCalculator();
   });
   els.calcToman.addEventListener('input',()=>{
     state.calculator.lastInput='toman';
     state.calculator.toman=window.KarenCalc.parseEstimateInput(els.calcToman.value);
-    save();renderCalculator();
+    renderCalculator();
   });
   els.calcGold.addEventListener('input',()=>{
     state.calculator.lastInput='gold';
     state.calculator.gold=window.KarenCalc.parseEstimateInput(els.calcGold.value);
-    save();renderCalculator();
+    renderCalculator();
   });
 
   function feeText(fee){return Number.isFinite(fee)?String(fee):'';}
-  function loadEstimate(){
-    try{
-      const raw=JSON.parse(localStorage.getItem(ESTIMATE_KEY)||'[]');
-      if(!Array.isArray(raw)) return [];
-      const rows=raw.slice(0,ESTIMATE_LIMIT).map(window.KarenCalc.invoiceLine).filter(Boolean);
-      return window.KarenCalc.invoiceTotals(rows)?rows:[];
-    }catch{return [];}
-  }
-
-  const sourceLabel={manual:'دستی',market:'اجماع بازار',blu:'تخمین Blu','market-fallback':'اجماع بازار (جایگزین Blu)'};
+  const sourceLabel={manual:'دستی',market:'اجماع بازار'};
   const sideLabel={buy:'خرید',sell:'فروش'};
   const weightLabel=v=>gf.format(v);
   const linePriceLabel=v=>nf.format(v);
@@ -1022,11 +739,9 @@
   }
 
   function saveEstimate(rows,success){
-    let stored=true;
-    try{localStorage.setItem(ESTIMATE_KEY,JSON.stringify(rows));}catch{stored=false;}
     estimateRows=rows;
     renderEstimate();
-    els.estimateStatus.textContent=stored?success:'فقط در این صفحه نگه‌داری شد؛ برای حفظ ردیف‌ها خروجی بگیرید.';
+    els.estimateStatus.textContent=success;
   }
 
   els.estimateAdd.addEventListener('click',()=>{
@@ -1072,29 +787,6 @@
     a.href=URL.createObjectURL(b);a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   }
-  els.exportJson.addEventListener('click',()=>{
-    const rows=state.calibrations.map(normalizeCalibration).filter(Boolean);
-    download('karen-fuse-blu-'+Date.now()+'.json',JSON.stringify({version:VERSION,schema_version:2,calibrations:rows},null,2),'application/json');
-  });
-  els.importJson.addEventListener('change',async e=>{
-    const file=e.target.files?.[0];if(!file)return;
-    try{
-      const j=JSON.parse(await file.text());
-      if(!Array.isArray(j.calibrations)) throw new Error('فایل ساختار calibrations ندارد');
-      const normalized=j.calibrations.map(normalizeCalibration);
-      const invalid=normalized.filter(x=>!x).length;
-      if(invalid) throw new Error(nf.format(invalid)+' نمونه نامعتبر در فایل وجود دارد');
-      state.calibrations=normalized.slice(-1000);
-      save();renderBlu();renderCalculator();
-    }catch(err){alert(err?.message||'فایل معتبر نیست.');}
-    finally{e.target.value='';}
-  });
-  els.clearData.addEventListener('click',()=>{
-    if(confirm('همه نمونه‌های Blu پاک شوند؟')){
-      state.calibrations=[];save();renderBlu();renderCalculator();
-    }
-  });
-
   function updateNet(){
     els.netStatus.textContent=navigator.onLine?'آنلاین':'آفلاین';
     els.netStatus.classList.toggle('neg',!navigator.onLine);
@@ -1102,7 +794,7 @@
   window.addEventListener('online',()=>{updateNet();refreshMarket({includeHistory:true,includeLong:true});});
   window.addEventListener('offline',updateNet);
   window.addEventListener('resize',()=>{
-    drawMarketChart();drawBasisChart();drawSpark(els.goldSpark,recentPoints('gold',1),'gold');
+    drawMarketChart();drawSpark(els.goldSpark,recentPoints('gold',1),'gold');
   });
 
   function hydrate(){
@@ -1112,7 +804,6 @@
     els.calcManualPrice.value=Number.isFinite(c.manualPrice)?String(c.manualPrice):'';
     els.calcFee.value=feeText(currentCalcFee());
     els.calcReference.value=c.reference||'market';
-    if(state.manualReference) els.manualRef.value=nf.format(state.manualReference);
   }
 
   hydrate();

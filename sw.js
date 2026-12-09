@@ -1,4 +1,4 @@
-const CACHE='karen-fuse-v0.5.0';
+const CACHE='karen-fuse-v0.6.0';
 const ASSETS=['./','./index.html','./style.css','./calc.js','./app.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{
