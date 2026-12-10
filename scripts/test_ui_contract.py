@@ -14,9 +14,16 @@ present = set(re.findall(r'\bid=["\']([^"\']+)["\']', html))
 missing = sorted(required - present)
 assert not missing, "index.html missing ids used by app.js: " + ", ".join(missing)
 
-calc_pos = html.find('<script src="calc.js"></script>')
-app_pos = html.find('<script src="app.js"></script>')
-assert calc_pos >= 0 and app_pos >= 0 and calc_pos < app_pos, "calc.js must load before app.js"
+version = re.search(r"const VERSION = '(\d+\.\d+\.\d+)';", app).group(1)
+sw = (root / "sw.js").read_text("utf-8")
+assert f"const CACHE='karen-fuse-v{version}'" in sw
+assert f"V{version}" in html
+for asset in ("style.css", "calc.js", "app.js"):
+    resource = f"{asset}?v={version}"
+    assert f'"{resource}"' in html and f"'./{resource}'" in sw, "release resources must agree with offline cache"
+calc_pos = html.index(f'<script src="calc.js?v={version}"></script>')
+app_pos = html.index(f'<script src="app.js?v={version}"></script>')
+assert calc_pos < app_pos, "calc.js must load before app.js"
 
 for value in ("1", "6", "24", "72", "168", "720", "2160", "8760"):
     assert f'data-hours="{value}"' in html, f"missing chart range {value}"

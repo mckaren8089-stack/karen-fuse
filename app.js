@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.2';
   const ESTIMATE_LIMIT = 100;
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
   const EXPECTED_DATA_SECONDS = 300;
@@ -126,7 +126,7 @@
         const points=Array.isArray(historyResult.value?.points)?historyResult.value.points:[];
         history=points;
         state.marketHistory=points.slice(-LOCAL_HISTORY_LIMIT);
-        }else{
+      }else{
         history=Array.isArray(state.marketHistory)?state.marketHistory:[];
         console.warn('history refresh failed',historyResult.reason);
       }
