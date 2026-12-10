@@ -14,13 +14,13 @@ import json
 import math
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -32,6 +32,10 @@ TGJU_HISTORY = DATA / "tgju_history.json"
 UA = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/124 Safari/537.36 KarenFuse/0.4"
 PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 ASSETS = ("gold18", "usd", "xau")
+PERSIAN_MONTHS = (
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+)
 STATUS_OK = "OK"
 STATUS_STALE = "STALE"
 STATUS_ERROR = "ERROR"
@@ -103,6 +107,96 @@ def tgju_timestamp_fresh(value: str | None, max_age_minutes: int = 30) -> bool:
         return -5 <= age <= max_age_minutes
     except Exception:
         return True
+
+
+def persian_quote_date(local_day: date) -> tuple[int, int, int] | None:
+    """Return the Tehran civil date as a Persian year, month, and day."""
+    # For the bounded modern interval below, use Borkowski's published
+    # Jalaali leap-break rule (https://doi.org/10.1007/BF00055188).
+    # Outside this interval, leave named quote dates unclassified.
+    if not 1900 <= local_day.year <= 2099:
+        return None
+
+    def nowruz(gy: int) -> date:
+        jy = gy - 621
+        prior_break = -61
+        leap_j = -14
+        for next_break in (9, 38, 199, 426, 686, 756, 818, 1111, 1181,
+                           1210, 1635):
+            span = next_break - prior_break
+            if jy < next_break:
+                break
+            leap_j += 8 * (span // 33) + (span % 33) // 4
+            prior_break = next_break
+        offset = jy - prior_break
+        leap_j += 8 * (offset // 33) + ((offset % 33) + 3) // 4
+        if span % 33 == 4 and span - offset == 4:
+            leap_j += 1
+        leap_g = gy // 4 - ((gy // 100 + 1) * 3) // 4 - 150
+        return date(gy, 3, 20 + leap_j - leap_g)
+
+    gy = local_day.year
+    start = nowruz(gy)
+    if local_day < start:
+        gy -= 1
+        start = nowruz(gy)
+    elapsed = (local_day - start).days
+    if elapsed < 186:
+        month, day = divmod(elapsed, 31)
+        return (gy - 621, month + 1, day + 1)
+    month, day = divmod(elapsed - 186, 30)
+    return (gy - 621, month + 7, day + 1)
+
+
+def tgju_quote_date_disagrees(value, local_day: date) -> bool:
+    """Trust only supported explicit dates; an empty or unknown label proves nothing."""
+    if not isinstance(value, str):
+        return False
+    label = value.translate(PERSIAN_DIGITS).translate(str.maketrans("يك", "یک"))
+    label = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", label)
+    label = " ".join(label.replace("\u200c", " ").split())
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", label):
+        try:
+            return date.fromisoformat(label) != local_day
+        except ValueError:
+            return False
+    match = re.fullmatch(r"([0-9]{1,2}) ([^\s]+)(?: ([0-9]{4}))?", label)
+    if not match or match[2] not in PERSIAN_MONTHS:
+        return False
+    day = int(match[1])
+    month = PERSIAN_MONTHS.index(match[2]) + 1
+    if not 1 <= day <= (31 if month <= 6 else 30):
+        return False
+    current = persian_quote_date(local_day)
+    if not current:
+        return False
+    year = int(match[3]) if match[3] else current[0]
+    if not 1200 <= year <= 1600:
+        return False
+    return (year, month, day) != current
+
+
+def tgju_quote_stale(resp: dict, info: dict) -> bool:
+    # The profile's naive datetime can advance although the quoted rate is
+    # unchanged and still carries the previous trading date. Preserve the
+    # original timestamp in diagnostic output, but exclude contradictory quotes.
+    if info.get("is_today") is False:
+        return True
+    try:
+        local_day = datetime.now(ZoneInfo("Asia/Tehran")).date()
+    except ZoneInfoNotFoundError:
+        # Preserve prior behavior on limited runtimes without the IANA database;
+        # an explicit is_today:false above is still honored.
+        return not tgju_timestamp_fresh(info.get("datetime"))
+    summary = resp.get("summary") or {}
+    quote_time = summary.get("time") or {}
+    if tgju_quote_date_disagrees(info.get("time"), local_day):
+        return True
+    if isinstance(quote_time, dict) and quote_time.get("title") == "زمان ثبت آخرین نرخ":
+        if any(tgju_quote_date_disagrees(quote_time.get(key), local_day)
+               for key in ("plain", "value")):
+            return True
+    return not tgju_timestamp_fresh(info.get("datetime"))
 
 
 def iso_timestamp_fresh(value: str | None, max_age_minutes: int = 15) -> bool:
@@ -210,9 +304,9 @@ def collect_tgju():
             if n:
                 n /= 10
             values[asset] = n
-            ts = (resp.get("info") or {}).get("datetime")
-            updated[asset] = ts
-            if ts and not tgju_timestamp_fresh(ts):
+            info = resp.get("info") or {}
+            updated[asset] = info.get("datetime")
+            if tgju_quote_stale(resp, info):
                 stale.add(asset)
         except Exception as e:
             errors[asset] = f"{type(e).__name__}: {e}"
@@ -235,8 +329,9 @@ def collect_tgju_xau():
         resp = data.get("response") or {}
         price = ((resp.get("summary") or {}).get("price") or {}).get("plain")
         xau = parse_decimal(price)
-        ts = (resp.get("info") or {}).get("datetime")
-        stale = {"xau"} if ts and not tgju_timestamp_fresh(ts) else set()
+        info = resp.get("info") or {}
+        ts = info.get("datetime")
+        stale = {"xau"} if tgju_quote_stale(resp, info) else set()
         return source_result(
             "tgju_xau",
             "TGJU اونس",
@@ -943,6 +1038,81 @@ def self_test():
     assert extract_near(text, ["طلای 18 عیار"], valid_gold) == 24424100
     s = source_result("test", "Test", ("gold18",), gold=24_000_000)
     assert s["gold18_status"] == STATUS_OK and s["usd_status"] == STATUS_MISSING
+    # Real TGJU profile responses from 2026-12-10: the date shown for
+    # the same XAU quote was 18 Azar although the second naive UTC+03:30
+    # timestamp appeared fresh. This exercises the actual collector/consensus.
+    class FrozenTgjuClock(datetime):
+        observed = None
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.observed.replace(tzinfo=None) if tz is None else cls.observed.astimezone(tz)
+
+    def tgju_fixture(dt, display="۱۸ آذر", is_today=False, quote="3749.35"):
+        info = {"datetime": dt, "time": display, "dt": ""}
+        if is_today is not None:
+            info["is_today"] = is_today
+        return {"info": info, "summary": {
+            "price": {"plain": quote},
+            "time": {"title": "زمان ثبت آخرین نرخ", "plain": display},
+        }}
+
+    def get_tgju_xau(resp):
+        with patch.dict(globals(), {"fetch": lambda _: json.dumps({"response": resp})}):
+            return collect_tgju_xau()
+
+    assert persian_quote_date(date(2026, 12, 10)) == (1405, 9, 19)
+    assert persian_quote_date(date(2026, 3, 21)) == (1405, 1, 1)
+    assert persian_quote_date(date(2025, 3, 20)) == (1403, 12, 30)
+    with patch.dict(globals(), {"datetime": FrozenTgjuClock}):
+        FrozenTgjuClock.observed = datetime.fromisoformat("2026-12-10T01:38:24+00:00")
+        earlier = tgju_fixture("2026-12-10 03:32:03")
+        assert get_tgju_xau(earlier)["xau_status"] == STATUS_STALE
+        FrozenTgjuClock.observed = datetime.fromisoformat("2026-12-10T01:38:46+00:00")
+        newer = tgju_fixture("2026-12-10 05:07:33")
+        assert tgju_timestamp_fresh(newer["info"]["datetime"])
+        assert get_tgju_xau(newer)["xau_status"] == STATUS_STALE
+        no_flag = tgju_fixture("2026-12-10 05:07:33", is_today=None)
+        assert get_tgju_xau(no_flag)["xau_status"] == STATUS_STALE
+        summary_only = tgju_fixture("2026-12-10 05:07:33", is_today=None)
+        del summary_only["info"]["time"]
+        assert get_tgju_xau(summary_only)["xau_status"] == STATUS_STALE
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "2026-12-09", None))["xau_status"] == STATUS_STALE
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "۱۹ آذر", True))["xau_status"] == STATUS_OK
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "", None))["xau_status"] == STATUS_OK
+        assert get_tgju_xau(tgju_fixture("2026-12-10 04:37:03", "۱۹ آذر", True))["xau_status"] == STATUS_STALE
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "05:07:33", None))["xau_status"] == STATUS_OK
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "", False))["xau_status"] == STATUS_STALE
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "۱۹ آذر ۱۴۰۵", True))["xau_status"] == STATUS_OK
+        assert get_tgju_xau(tgju_fixture("2026-12-10 05:07:33", "۱۹ آذر ۱۴۰۴", True))["xau_status"] == STATUS_STALE
+        FrozenTgjuClock.observed = datetime.fromisoformat("2026-12-09T20:30:30+00:00")
+        assert get_tgju_xau(tgju_fixture("2026-12-10 00:00:10", "۱۸ آذر", None))["xau_status"] == STATUS_STALE
+        assert get_tgju_xau(tgju_fixture("2026-12-10 00:00:10", "۱۹ آذر", None))["xau_status"] == STATUS_OK
+        FrozenTgjuClock.observed = datetime.fromisoformat("2026-12-10T01:38:46+00:00")
+
+        def tgju_replay(url):
+            if url.endswith("/profile/ons"):
+                return json.dumps({"response": newer})
+            if url.endswith("/profile/geram18"):
+                return json.dumps({"response": tgju_fixture("2026-12-10 04:37:20", quote="263,428,000")})
+            if url.endswith("/profile/price_dollar_rl"):
+                return json.dumps({"response": tgju_fixture("2026-12-10 03:32:26", quote="2,911,000")})
+            if url.endswith("/price/XAU"):
+                return json.dumps({"updatedAt": "2026-12-10T01:38:37Z", "price": 3785.860107})
+            raise OSError("fixture deliberately supplies no other source")
+
+        with patch.dict(globals(), {
+            "fetch": tgju_replay, "write_json": lambda *args: None,
+            "load_json": lambda path, default: default,
+            "update_compact_history": lambda *args: None,
+            "maybe_refresh_tgju_history": lambda: None,
+        }):
+            fx = collect()
+        assert fx["sources"]["tgju_xau"]["xau_status"] == STATUS_STALE
+        assert fx["sources"]["tgju_xau"]["xau_source_updated_at"] == "2026-12-10 05:07:33"
+        assert fx["sources"]["tgju"]["gold18_status"] == fx["sources"]["tgju"]["usd_status"] == STATUS_STALE
+        assert fx["source_counts"]["xau"] == 1 and fx["consensus"]["xau_usd"] == 3785.86
+    print("tgju-quote-date-test: ok")
     print("self-test: ok")
 
 
