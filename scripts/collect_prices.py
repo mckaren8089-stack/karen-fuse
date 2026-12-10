@@ -15,6 +15,7 @@ import math
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
+from html.parser import HTMLParser
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlencode
@@ -299,23 +300,6 @@ def extract_near(text: str, labels: list[str], validator, max_after: int = 220):
     return None
 
 
-def extract_values_after(text: str, label: str, validator, limit: int = 3, max_after: int = 180):
-    norm = text.translate(PERSIAN_DIGITS)
-    label_norm = label.translate(PERSIAN_DIGITS)
-    idx = norm.find(label_norm)
-    if idx < 0:
-        return []
-    window = norm[idx + len(label_norm): idx + len(label_norm) + max_after]
-    out = []
-    for token in re.findall(r"[0-9۰-۹][0-9۰-۹,٬.٫]{2,}", window):
-        n = parse_number(token)
-        if validator(n):
-            out.append(n)
-            if len(out) >= limit:
-                break
-    return out
-
-
 def collect_estjt():
     try:
         text = strip_html(fetch("https://www.estjt.ir/"))
@@ -351,29 +335,124 @@ def decode_navasan_payload(raw: str) -> str:
     return raw
 
 
+def alan_normalize(value: str) -> str:
+    value = value.translate(PERSIAN_DIGITS).translate(str.maketrans("يكى", "یکی"))
+    value = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", value)
+    return " ".join(value.replace("\u200c", " ").split())
+
+
+class AlanChandMarket(HTMLParser):
+    """Read only the explicitly identified, publisher-rendered price rows."""
+    instruments = {
+        "box-fx": ("usd", "/currencies-price/usd", "دلارآمریکاUSD", valid_usd),
+        "box-gold": ("gold18", "/gold-price/18ayar", "طلای18عیارهرگرم", valid_gold),
+    }
+    void_tags = frozenset("area base br col embed hr img input link meta param source track wbr".split())
+    ignored_tags = frozenset(("script", "style", "template", "noscript"))
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.sections = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.void_tags:
+            return
+        attrs = dict(attrs)
+        classes = set(attrs.get("class", "").split())
+        parent = self.stack[-1] if self.stack else {}
+        box = parent.get("box")
+        row = parent.get("row")
+        capture = parent.get("capture")
+        ignored = parent.get("ignored") or tag in self.ignored_tags
+        if not ignored:
+            if tag == "div" and attrs.get("id") in self.instruments:
+                box = {"id": attrs["id"], "notes": [], "headers": [], "rows": []}
+                self.sections.setdefault(box["id"], []).append(box)
+                row = capture = None
+            elif box is not None:
+                if tag == "a" and "v4-tr" in classes:
+                    href = attrs.get("href", "")
+                    path = self.instruments[box["id"]][1]
+                    if href in (path, "https://alanchand.com" + path):
+                        row = {"names": [], "prices": []}
+                        box["rows"].append(row)
+                    else:
+                        row = None
+                    capture = None
+                elif tag == "span" and "v4-box__note" in classes and row is None:
+                    capture = []
+                    box["notes"].append(capture)
+                elif tag == "span" and parent.get("header"):
+                    capture = []
+                    box["headers"].append(capture)
+                elif tag == "span" and parent.get("row_anchor") and row is not None:
+                    field = "names" if "v4-tr__nm" in classes else "prices" if "v4-tr__p" in classes else None
+                    if field:
+                        capture = []
+                        row[field].append(capture)
+        self.stack.append({
+            "tag": tag, "box": box, "row": row, "capture": capture, "ignored": ignored,
+            "row_anchor": tag == "a" and "v4-tr" in classes,
+            "header": tag == "div" and {"v4-tr", "v4-tr--h"}.issubset(classes),
+        })
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.void_tags:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i]["tag"] == tag:
+                del self.stack[i:]
+                break
+
+    def handle_data(self, text):
+        if self.stack and not self.stack[-1]["ignored"]:
+            capture = self.stack[-1]["capture"]
+            if capture is not None:
+                capture.append(text)
+
+
+def parse_alanchand_market(raw: str) -> dict[str, float]:
+    parser = AlanChandMarket()
+    parser.feed(raw)
+    parser.close()
+    result = {}
+    for box_id, (key, _, label, validator) in parser.instruments.items():
+        boxes = parser.sections.get(box_id, [])
+        if len(boxes) != 1:
+            continue
+        box = boxes[0]
+        notes = [alan_normalize(" ".join(v)) for v in box["notes"]]
+        headers = [alan_normalize(" ".join(v)) for v in box["headers"]]
+        if notes != ["بازار آزاد تهران · تومان"] or headers.count("قیمت زنده") != 1 or len(box["rows"]) != 1:
+            continue
+        row = box["rows"][0]
+        if len(row["names"]) != 1 or len(row["prices"]) != 1:
+            continue
+        if alan_normalize(" ".join(row["names"][0])).replace(" ", "") != label:
+            continue
+        price = alan_normalize(" ".join(row["prices"][0]))
+        # Domestic rates in this exact column are integer Toman amounts.
+        if re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:[,٬][0-9]{3})+)(?: تومان)?", price):
+            numeric = parse_number(price)
+            if validator(numeric):
+                result[key] = numeric
+    return result
+
+
 def collect_alanchand():
     try:
-        text = strip_html(fetch("https://alanchand.com/"))
-        usd_values = extract_values_after(text, "دلار آمریکا", valid_usd, limit=2, max_after=120)
-        gold_values = extract_values_after(text, "گرم طلای 18 عیار", valid_gold, limit=1, max_after=160)
-        if not gold_values:
-            gold_values = extract_values_after(text, "گرم طلای ۱۸ عیار", valid_gold, limit=1, max_after=160)
-
-        usd_buy = usd_values[0] if len(usd_values) > 0 else None
-        usd_sell = usd_values[1] if len(usd_values) > 1 else None
-        if valid_usd(usd_buy) and valid_usd(usd_sell):
-            usd_mid = (usd_buy + usd_sell) / 2
-        else:
-            usd_mid = usd_sell if valid_usd(usd_sell) else usd_buy
-        gold = gold_values[0] if gold_values else None
+        prices = parse_alanchand_market(fetch("https://alanchand.com/"))
         return source_result(
             "alanchand",
             "الان چند",
             ("gold18", "usd"),
-            gold=gold,
-            usd=usd_mid,
-            usd_buy=usd_buy,
-            usd_sell=usd_sell,
+            gold=prices.get("gold18"),
+            usd=prices.get("usd"),
+            # This source has a last-price column, not a dealer's bid/ask.
         )
     except Exception as e:
         msg = f"{type(e).__name__}: {e}"
@@ -822,9 +901,42 @@ def self_test():
     assert consensus([100, 101, 150]) == 100
     assert spread_pct([100]) is None
     assert confidence([100])["level"] == "single_source"
-    sample_alanchand = "دلار آمریکا ۲۴۳,۰۵۰ ۲۴۵,۵۰۰ - گرم طلای 18 عیار ۲۴,۵۰۴,۸۲۰ تومان"
-    assert extract_values_after(sample_alanchand, "دلار آمریکا", valid_usd, limit=2) == [243050, 245500]
-    assert extract_values_after(sample_alanchand, "گرم طلای 18 عیار", valid_gold, limit=1) == [24504820]
+    def alan_box(box_id, rows, note="بازار آزاد تهران · تومان", header="قیمت زنده"):
+        return (f'<div id="{box_id}"><span class="v4-box__note">{note}</span>'
+                f'<div class="v4-tr v4-tr--h"><span>عنوان</span><span>{header}</span></div>{rows}</div>')
+
+    def alan_row(path, title, price):
+        return (f'<a class="v4-tr" href="{path}"><span class="v4-tr__nm">{title}</span>'
+                f'<span class="v4-tr__p">{price}</span>'
+                '<span class="v4-tr__lh">۲۳۰٬۰۰۰</span><span class="v4-tr__lh">۲۷۵٬۰۰۰</span></a>')
+
+    usd_path, gold_path = "/currencies-price/usd", "/gold-price/18ayar"
+    usd_row = alan_row("https://alanchand.com" + usd_path, "<span>دلار آمریکا</span><small>USD</small>", "۲۵۰٬۱۰۰")
+    gold_row = alan_row(gold_path, "طلای ۱۸ عیار <small>هر گرم</small>", "۲۴٬۹۰۰٬۰۰۰")
+    eur_row = alan_row("/currencies-price/eur", "یورو <small>EUR</small>", "۳۱۸٬۰۰۰")
+    aed_row = alan_row("/currencies-price/aed", "درهم <small>AED</small>", "۸۲٬۰۰۰")
+    teaser = "۲۵۰٬۱۰۰ دلار آمریکا تغییر روزانه ۰.۱۴٪ یورو ۳۱۸٬۰۰۰ درهم ۸۲٬۰۰۰"
+    sample_alanchand = teaser + alan_box("box-fx", eur_row + aed_row + usd_row) + alan_box("box-gold", gold_row)
+    assert parse_alanchand_market(sample_alanchand) == {"usd": 250100, "gold18": 24900000}
+    assert parse_alanchand_market(teaser + alan_box("box-fx", eur_row + aed_row)) == {}
+    assert parse_alanchand_market(alan_box("box-fx", usd_row, note="بازار آزاد تهران · ریال")) == {}
+    assert parse_alanchand_market(alan_box("box-fx", usd_row, header="بیشترین")) == {}
+    assert parse_alanchand_market(alan_box("box-fx", usd_row * 2)) == {}
+    assert parse_alanchand_market(alan_box("box-fx", usd_row) * 2) == {}
+    assert parse_alanchand_market(alan_box("box-fx", alan_row(usd_path, "دلار آمریکا USD", "—") + eur_row)) == {}
+    assert parse_alanchand_market(alan_box("box-fx", alan_row(usd_path, "یورو EUR", "۳۱۸٬۰۰۰"))) == {}
+    assert parse_alanchand_market(alan_box("box-gold", alan_row(gold_path, "طلای ۱۸ عیار مثقال", "۸۰٬۰۰۰٬۰۰۰"))) == {}
+    assert parse_alanchand_market('<template>' + alan_box("box-fx", usd_row) + '</template>') == {}
+
+    from unittest.mock import patch
+    with patch.dict(globals(), {"fetch": lambda _: sample_alanchand}):
+        source = collect_alanchand()
+    assert source["usd_toman"] == 250100 and source["usd_status"] == STATUS_OK
+    assert source["usd_buy_toman"] is None and source["usd_sell_toman"] is None
+    assert source["gold18_toman"] == 24900000 and source["gold18_status"] == STATUS_OK
+    with patch.dict(globals(), {"fetch": lambda _: teaser + alan_box("box-fx", eur_row + aed_row)}):
+        missing = collect_alanchand()
+    assert missing["usd_toman"] is None and missing["usd_status"] == STATUS_MISSING
     widget = 'navasanret("<table><tr><td>دلار آمریکا</td><td>۲۳۵,۳۰۰</td></tr><tr><td>طلای 18 عیار</td><td>۲۴,۴۲۴,۱۰۰</td></tr></table>")'
     text = strip_html(decode_navasan_payload(widget))
     assert extract_near(text, ["دلار آمریکا"], valid_usd) == 235300
