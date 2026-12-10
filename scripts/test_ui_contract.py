@@ -14,9 +14,18 @@ present = set(re.findall(r'\bid=["\']([^"\']+)["\']', html))
 missing = sorted(required - present)
 assert not missing, "index.html missing ids used by app.js: " + ", ".join(missing)
 
-calc_pos = html.find('<script src="calc.js"></script>')
-app_pos = html.find('<script src="app.js"></script>')
-assert calc_pos >= 0 and app_pos >= 0 and calc_pos < app_pos, "calc.js must load before app.js"
+calc_tag = re.search(r'<script src="calc\.js(?:\?v=[^"]+)?"', html)
+app_tag = re.search(r'<script src="app\.js(?:\?v=[^"]+)?"', html)
+assert calc_tag and app_tag and calc_tag.start() < app_tag.start(), "calc.js must load before app.js"
+
+version = re.search(r"const VERSION = '([^']+)'", app).group(1)
+sw = (root / "sw.js").read_text("utf-8")
+for asset in ("calc.js", "app.js"):
+    assert f'{asset}?v={version}' in html and f'{asset}?v={version}' in sw, "versioned script must match the offline shell"
+assert f"karen-fuse-v{version}" in sw, "service worker cache must match the app version"
+assert not {"calBuy", "calSell", "manualRef", "saveCalibration", "calcReference"} & present, "retired Blu controls must stay absent"
+assert not re.search(r"\bBlu\b", html + app, re.I), "retired Blu functionality must stay absent from the UI"
+assert {"calcFee", "calcGold", "calcToman", "invoiceFinal"} <= present, "market calculator must stay available"
 
 for value in ("1", "6", "24", "72", "168", "720", "2160", "8760"):
     assert f'data-hours="{value}"' in html, f"missing chart range {value}"
