@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
   <meta name="theme-color" content="#07111d" />
-  <meta name="description" content="Karen Fuse — داشبورد چندمنبعی طلای ۱۸ عیار، دلار، اونس جهانی و کالیبراسیون Blu" />
+  <meta name="description" content="Karen Fuse — داشبورد چندمنبعی طلای ۱۸ عیار، دلار، اونس جهانی" />
   <title>Karen Fuse</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -140,59 +140,6 @@
       <div class="chart-help">روی نمودار لمس کن و بکش؛ قیمت و زمان نزدیک‌ترین نقطه نشان داده می‌شود. نقاط واقعی با نقطه مشخص‌اند و فاصله‌های بدون Snapshot فقط با خط نقطه‌چین کم‌رنگ به هم متصل می‌شوند؛ این خط دادهٔ ساختگی نیست.</div>
     </section>
 
-    <section class="blu-grid">
-      <article class="panel blu-panel">
-        <div class="section-title">
-          <div>
-            <span class="kicker">کالیبراسیون Blu</span>
-            <h2>قیمت واقعی Blu را با خطای کمتر ثبت کن</h2>
-          </div>
-          <span id="sampleCount" class="sample-pill">۰ نمونه</span>
-        </div>
-
-        <div class="blu-ref-strip">
-          <div><span>مرجع فعلی بازار</span><strong id="bluReferenceDisplay">—</strong></div>
-          <span id="referenceMode" class="ref-mode">اجماع</span>
-        </div>
-
-        <div class="blu-input-grid">
-          <label>مرجع طلا
-            <input id="calRef" class="blu-money-input" inputmode="numeric" placeholder="خودکار" />
-          </label>
-          <label>خرید Blu
-            <input id="calBuy" class="blu-money-input" inputmode="numeric" placeholder="مثلاً ۲۶٬۵۰۰٬۰۰۰" />
-          </label>
-          <label>فروش Blu
-            <input id="calSell" class="blu-money-input" inputmode="numeric" placeholder="مثلاً ۲۶٬۳۰۰٬۰۰۰" />
-          </label>
-          <label class="blu-note-field">یادداشت اختیاری
-            <input id="calNote" maxlength="280" placeholder="مثلاً ساعت مشاهده یا شرایط خاص" />
-          </label>
-        </div>
-        <div id="calibrationPreview" class="form-hint">قبل از ثبت، اختلاف خرید و فروش با مرجع اینجا دیده می‌شود.</div>
-        <button id="saveCalibration" class="primary-btn" type="button">ثبت نمونه Blu</button>
-        <div id="calibrationResult" class="form-hint">ثبت دستی لازم نیست هر دقیقه انجام شود؛ آخرین نمونه معتبر لنگر اصلی تخمین است و نمونه‌های نزدیک فقط برای نرم‌کردن نوسان استفاده می‌شوند.</div>
-      </article>
-
-      <article class="panel estimate-panel">
-        <div class="section-title">
-          <div>
-            <span class="kicker">برآورد Blu</span>
-            <h2>فاصلهٔ Blu با بازار</h2>
-          </div>
-        </div>
-        <div class="estimate-main">
-          <div><span>خرید تخمینی</span><strong id="estBluBuy">—</strong></div>
-          <div><span>فروش تخمینی</span><strong id="estBluSell">—</strong></div>
-        </div>
-        <div class="basis-row">
-          <div><span>Basis خرید</span><strong id="basisBuyLabel">—</strong></div>
-          <div><span>Basis فروش</span><strong id="basisSellLabel">—</strong></div>
-        </div>
-        <canvas id="basisChart" class="basis-chart"></canvas>
-      </article>
-    </section>
-
     <section class="panel calculator-panel">
       <div class="section-title">
         <div>
@@ -206,12 +153,6 @@
       </div>
 
       <div class="calculator-controls">
-        <label>مرجع قیمت
-          <select id="calcReference">
-            <option value="market">اجماع بازار</option>
-            <option value="blu">تخمین Blu</option>
-          </select>
-        </label>
         <label>کارمزد (%)
           <input id="calcFee" inputmode="decimal" value="0.5" />
         </label>
@@ -242,34 +183,10 @@
       </div>
       <div class="calculator-help">هرکدام از «تومان» یا «گرم» را تغییر بده؛ فیلد دیگر بر اساس قیمت مرجع همان لحظه و کارمزد انتخابی محاسبه می‌شود.</div>
     </section>
-
-    <details class="panel utility-panel">
-      <summary>ابزارهای تکمیلی و پشتیبان</summary>
-      <div class="utility-content">
-        <div class="utility-block">
-          <h3>مرجع دستی اضطراری Blu</h3>
-          <div class="inline-controls">
-            <input id="manualRef" inputmode="numeric" placeholder="قیمت طلای ۱۸" />
-            <button id="setManualRef" class="soft-btn" type="button">ثبت مرجع دستی</button>
-            <button id="clearManualRef" class="soft-btn" type="button">بازگشت به اجماع</button>
-          </div>
-        </div>
-
-        <div class="utility-block">
-          <h3>نمونه‌های Blu</h3>
-          <div class="history-list" id="historyList"></div>
-          <div class="backup-actions">
-            <button id="exportJson" class="soft-btn" type="button">خروجی JSON</button>
-            <label class="soft-btn file-btn">ورود JSON<input id="importJson" type="file" accept="application/json" hidden /></label>
-            <button id="clearData" class="soft-btn danger" type="button">پاک‌کردن نمونه‌ها</button>
-          </div>
-        </div>
-      </div>
-    </details>
   </main>
 
-  <footer>دادهٔ Blu فقط روی دستگاه شما ذخیره می‌شود • Karen Fuse V0.4.2</footer>
-  <script src="calc.js"></script>
-  <script src="app.js"></script>
+  <footer>Karen Fuse V0.4.3</footer>
+  <script src="calc.js?v=0.4.3"></script>
+  <script src="app.js?v=0.4.3"></script>
 </body>
 </html>
