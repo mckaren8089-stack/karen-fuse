@@ -28,7 +28,7 @@
     'rangeChange','rangeLow','rangeHigh','rangeCoverage',
     'calcBuy','calcSell','calcReference','calcFee','calcToman','calcGold','calcReferenceNote',
     'invoiceDirection','invoiceReference','invoiceInput','invoiceGross','invoiceFeePct','invoiceFeeAmount',
-    'invoiceFinal','invoiceTimestamp','invoiceSourceCount','invoiceSpread','invoiceQuality',
+    'invoiceFeeLabel','invoiceFinalLabel','invoiceFinal','invoiceTimestamp','invoiceSourceCount','invoiceSpread','invoiceQuality',
     'calcManualPriceLabel','calcManualPrice','calcError','estimateAdd','estimateEmpty',
     'estimateTableWrap','estimateRows','estimateTotals','estimatePrint','estimateMarkdown','estimateStatus'
   ];
@@ -602,7 +602,10 @@
         :'';
     }
 
-    els.invoiceDirection.textContent=c.direction==='buy'?'خرید':'فروش';
+    const side=transactionLabels[c.direction];
+    els.invoiceDirection.textContent=side.direction;
+    els.invoiceFeeLabel.textContent='مبلغ کارمزد ('+side.feeAction+')';
+    els.invoiceFinalLabel.textContent=inputType==='gold'?side.finalAmount:side.finalWeight;
     els.invoiceReference.textContent=selected.price?money(selected.price)+' تومان • '+selected.label:'—';
     els.invoiceInput.textContent=result
       ? (inputType==='toman'?money(result.inputValue)+' تومان':grams(result.inputValue)+' گرم')
@@ -685,14 +688,17 @@
 
   function feeText(fee){return Number.isFinite(fee)?String(fee):'';}
   const sourceLabel={manual:'دستی',market:'اجماع بازار'};
-  const sideLabel={buy:'خرید',sell:'فروش'};
+  const transactionLabels={
+    buy:{direction:'خرید',feeAction:'افزوده',finalAmount:'مبلغ پرداختی',finalWeight:'وزن دریافتی',totalFee:'جمع کارمزد افزوده (تومان)',totalAmount:'جمع پرداختی خرید (تومان)'},
+    sell:{direction:'فروش',feeAction:'کسرشده',finalAmount:'مبلغ دریافتی',finalWeight:'وزن فروخته‌شده',totalFee:'جمع کارمزد کسرشده (تومان)',totalAmount:'جمع دریافتی فروش (تومان)'}
+  };
   const weightLabel=v=>gf.format(v);
   const linePriceLabel=v=>nf.format(v);
   const sumFields=[
     ['gold','وزن کل (گرم)',weightLabel],
     ['baseToman','جمع بهای طلا (تومان)',nf.format],
-    ['feeToman','جمع کارمزد (تومان)',nf.format],
-    ['finalToman','جمع مبلغ نهایی (تومان)',nf.format],
+    ['feeToman','totalFee',nf.format],
+    ['finalToman','totalAmount',nf.format],
     ['averagePrice','میانگین وزنی قیمت هر گرم، پیش از کارمزد (تومان)',nf.format],
     ['effectivePrice','قیمت مؤثر هر گرم، پس از کارمزد (تومان)',nf.format]
   ];
@@ -715,14 +721,17 @@
     els.estimateTotals.replaceChildren();
     estimateRows.forEach((line,index)=>{
       const tr=document.createElement('tr');
-      const reference=estimateCell('td',sideLabel[line.direction]+' · '+sourceLabel[line.source]);
+      const side=transactionLabels[line.direction];
+      const reference=estimateCell('td',side.direction+' · '+sourceLabel[line.source]);
       reference.append(estimateCell('small','ثبت: '+dtf.format(new Date(line.at))));
       if(line.referenceAt) reference.append(estimateCell('small','مرجع: '+dtf.format(new Date(line.referenceAt))));
       const fee=estimateCell('td',nf.format(line.feeToman));
-      fee.append(estimateCell('small',pct(line.feePct)));
+      fee.append(estimateCell('small',pct(line.feePct)+' · '+side.feeAction));
+      const amount=estimateCell('td',nf.format(line.finalToman),'estimate-final');
+      amount.append(estimateCell('small',side.finalAmount));
       tr.append(estimateCell('td',nf.format(index+1)),reference,estimateCell('td',weightLabel(line.gold)),
         estimateCell('td',linePriceLabel(line.price)),estimateCell('td',nf.format(line.baseToman)),fee,
-        estimateCell('td',nf.format(line.finalToman),'estimate-final'));
+        amount);
       const action=estimateCell('td','','estimate-remove');
       const button=estimateCell('button','حذف','soft-btn');button.type='button';button.dataset.row=String(index);
       button.setAttribute('aria-label','حذف ردیف '+nf.format(index+1));
@@ -731,9 +740,9 @@
     const totals=window.KarenCalc.invoiceTotals(estimateRows)||{};
     for(const [side,total] of Object.entries(totals)){
       const section=document.createElement('section');
-      section.append(estimateCell('h4','جمع '+sideLabel[side]+' · '+nf.format(total.count)+' ردیف'));
+      section.append(estimateCell('h4','جمع '+transactionLabels[side].direction+' · '+nf.format(total.count)+' ردیف'));
       const list=document.createElement('dl');
-      for(const [key,label,format] of sumFields) list.append(estimateCell('dt',label),estimateCell('dd',format(total[key])));
+      for(const [key,label,format] of sumFields) list.append(estimateCell('dt',transactionLabels[side][label]||label),estimateCell('dd',format(total[key])));
       section.append(list);els.estimateTotals.append(section);
     }
   }
@@ -770,14 +779,14 @@
       '# کارن فیوز | پیش‌فاکتور طلا',
       '',
       'طلای ۱۸ عیار · مبلغ‌ها به تومان · برگهٔ تخمینی، نه فاکتور رسمی.',
-      'تنها کارمزد واردشده لحاظ شده است.',
+      'در خرید، کارمزد به بهای طلا اضافه می‌شود؛ در فروش، از بهای طلا کم می‌شود.',
       '',
-      '| ردیف | نوع | مرجع | زمان مرجع | زمان ثبت | وزن (گرم) | قیمت واحد | بهای طلا | کارمزد٪ | مبلغ کارمزد | مبلغ نهایی |',
+      '| ردیف | نوع | مرجع | زمان مرجع | زمان ثبت | وزن (گرم) | قیمت واحد | بهای طلا | کارمزد٪ | مبلغ و اثر کارمزد | پرداختی یا دریافتی |',
       '|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|',
-      ...estimateRows.map((row,i)=>'| '+[nf.format(i+1),sideLabel[row.direction],sourceLabel[row.source],row.referenceAt?dtf.format(new Date(row.referenceAt)):'—',dtf.format(new Date(row.at)),weightLabel(row.gold),linePriceLabel(row.price),nf.format(row.baseToman),pct(row.feePct),nf.format(row.feeToman),nf.format(row.finalToman)].join(' | ')+' |')
+      ...estimateRows.map((row,i)=>'| '+[nf.format(i+1),transactionLabels[row.direction].direction,sourceLabel[row.source],row.referenceAt?dtf.format(new Date(row.referenceAt)):'—',dtf.format(new Date(row.at)),weightLabel(row.gold),linePriceLabel(row.price),nf.format(row.baseToman),pct(row.feePct),nf.format(row.feeToman)+' ('+transactionLabels[row.direction].feeAction+')',nf.format(row.finalToman)+' ('+transactionLabels[row.direction].finalAmount+')'].join(' | ')+' |')
     ];
     for(const [side,total] of Object.entries(window.KarenCalc.invoiceTotals(estimateRows)||{})){
-      lines.push('', '## جمع '+sideLabel[side],...sumFields.map(([k,label,format])=>'- '+label+': '+format(total[k])));
+      lines.push('', '## جمع '+transactionLabels[side].direction,...sumFields.map(([k,label,format])=>'- '+(transactionLabels[side][label]||label)+': '+format(total[k])));
     }
     download('karen-fuse-estimate-'+new Date().toISOString().slice(0,10)+'.md',lines.join('\n')+'\n','text/markdown;charset=utf-8');
   });

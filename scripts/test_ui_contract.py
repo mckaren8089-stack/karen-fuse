@@ -45,3 +45,10 @@ assert set(re.findall(r"fetchJson\(RAW_BASE\+'(/[^']+)'\)", app)) == {"/latest.j
 assert "let estimateRows=[]" in app and "estimateRows=rows" in app
 assert 'toman: null' in app and 'gold: null' in app and 'manualPrice: null' in app
 print("invoice-privacy-network-contract: ok")
+
+for dynamic_label in ('invoiceFeeLabel', 'invoiceFinalLabel'):
+    assert dynamic_label in present, f"missing transaction label target {dynamic_label}"
+    assert f"els.{dynamic_label}.textContent" in app, f"transaction label must be updated: {dynamic_label}"
+for expected_label in ('افزوده', 'کسرشده', 'پرداختی', 'دریافتی'):
+    assert expected_label in app, f"missing fee direction or amount label: {expected_label}"
+print("invoice-direction-label-contract: ok")

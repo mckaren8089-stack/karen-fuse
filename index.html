@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
-        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.6.0</span></div>
+        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.6.1</span></div>
         <span class="brand-sub">نبض چندمنبعی بازار طلا، دلار و اونس</span>
       </div>
     </div>
@@ -183,8 +183,8 @@
           <div><span>ورودی</span><strong id="invoiceInput">—</strong></div>
           <div><span>نتیجه ناخالص</span><strong id="invoiceGross">—</strong></div>
           <div><span>درصد کارمزد</span><strong id="invoiceFeePct">—</strong></div>
-          <div><span>مبلغ کارمزد</span><strong id="invoiceFeeAmount">—</strong></div>
-          <div class="invoice-final"><span>نتیجه نهایی تخمینی</span><strong id="invoiceFinal">—</strong></div>
+          <div><span id="invoiceFeeLabel">مبلغ کارمزد</span><strong id="invoiceFeeAmount">—</strong></div>
+          <div class="invoice-final"><span id="invoiceFinalLabel">نتیجه نهایی تخمینی</span><strong id="invoiceFinal">—</strong></div>
           <div><span>زمان مرجع</span><strong id="invoiceTimestamp">—</strong></div>
           <div><span>تعداد منابع طلا</span><strong id="invoiceSourceCount">—</strong></div>
           <div><span>اختلاف منابع</span><strong id="invoiceSpread">—</strong></div>
@@ -197,12 +197,12 @@
           <div><span class="kicker">طلای ۱۸ عیار · تومان</span><h3 id="estimateTitle">کارن فیوز | پیش‌فاکتور طلا</h3></div>
           <button id="estimateAdd" class="soft-btn" type="button" disabled>افزودن محاسبه به پیش‌فاکتور</button>
         </div>
-        <p class="estimate-disclaimer">این برگه تخمینی است، نه فاکتور رسمی. تنها کارمزد واردشده در محاسبه لحاظ شده است. ردیف‌ها و ورودی‌ها فقط تا وقتی همین صفحه باز است باقی می‌مانند؛ برای نگه‌داری خروجی بگیرید.</p>
+        <p class="estimate-disclaimer">این برگه تخمینی است، نه فاکتور رسمی. در خرید، کارمزد به بهای طلا اضافه می‌شود؛ در فروش، از بهای طلا کم می‌شود. ردیف‌ها و ورودی‌ها فقط تا وقتی همین صفحه باز است باقی می‌مانند؛ برای نگه‌داری خروجی بگیرید.</p>
         <div id="estimateEmpty" class="form-hint">هنوز ردیفی نیست. یک محاسبه را به پیش‌فاکتور اضافه کنید.</div>
         <div id="estimateTableWrap" class="estimate-table-wrap" tabindex="0" role="region" aria-label="جدول پیش‌فاکتور؛ قابل پیمایش" hidden>
           <table class="estimate-table">
             <caption>ریز معاملات</caption>
-            <thead><tr><th scope="col">ردیف</th><th scope="col">نوع و مرجع</th><th scope="col">وزن (گرم)</th><th scope="col">قیمت واحد</th><th scope="col">بهای طلا</th><th scope="col">کارمزد</th><th scope="col">مبلغ نهایی</th><th scope="col" class="estimate-remove">حذف ردیف</th></tr></thead>
+            <thead><tr><th scope="col">ردیف</th><th scope="col">نوع و مرجع</th><th scope="col">وزن (گرم)</th><th scope="col">قیمت واحد</th><th scope="col">بهای طلا</th><th scope="col">کارمزد</th><th scope="col">پرداختی یا دریافتی</th><th scope="col" class="estimate-remove">حذف ردیف</th></tr></thead>
             <tbody id="estimateRows"></tbody>
           </table>
         </div>
@@ -217,7 +217,7 @@
 
   </main>
 
-  <footer>پیش‌فاکتور پس از بازخوانی صفحه پاک می‌شود • Karen Fuse V0.6.0</footer>
+  <footer>پیش‌فاکتور پس از بازخوانی صفحه پاک می‌شود • Karen Fuse V0.6.1</footer>
   <script src="calc.js"></script>
   <script src="app.js"></script>
 </body>

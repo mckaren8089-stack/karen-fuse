@@ -55,3 +55,9 @@ assert.strictEqual(line({...buy1,inputValue:Number.MAX_SAFE_INTEGER}),null);
 assert.strictEqual(invoiceLine({...buy1,at:'garbage'}),null);
 assert.strictEqual(invoiceTotals([buy1,{...buy1,finalToman:Number.MAX_SAFE_INTEGER}]),null);
 console.log('invoice-test: ok');
+
+const purchaseExample=line({direction:'buy',inputType:'gold',inputValue:2,price:30e6,feePct:0.5});
+const saleExample=line({direction:'sell',inputType:'gold',inputValue:2,price:30e6,feePct:0.5});
+assert.deepStrictEqual([purchaseExample.baseToman,purchaseExample.feeToman,purchaseExample.finalToman],[60e6,300_000,60_300_000]);
+assert.deepStrictEqual([saleExample.baseToman,saleExample.feeToman,saleExample.finalToman],[60e6,300_000,59_700_000]);
+console.log('invoice-buy-sell-example: ok');
