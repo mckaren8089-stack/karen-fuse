@@ -37,3 +37,10 @@ assert "asset-source-group" in app, "source rendering must be grouped by asset"
 
 assert "setLineDash([6,6])" in app, "intraday collection gaps must render as dashed bridges"
 assert "Mark every real observation" in app, "sparse chart windows must show real observation markers"
+
+invoice = (root / "invoice.html").read_text("utf-8")
+invoice_js = (root / "invoice.js").read_text("utf-8")
+assert 'href="./invoice.html"' in html
+assert 'connect-src \'none\'' in invoice and 'form-action \'none\'' in invoice
+assert all(asset in sw for asset in ('./invoice.html','./invoice.js?v=1','./invoice.css?v=1'))
+assert all(term not in invoice_js for term in ('fetch(', 'localStorage', 'sessionStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))

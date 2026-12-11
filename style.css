@@ -262,3 +262,9 @@ footer{text-align:center;color:#63788f;font-size:.62rem;padding:0 14px 24px}
   .invoice-grid{grid-template-columns:1fr}
   .invoice-grid .invoice-final{grid-column:auto}
 }
+
+/* Discrete entry point: invoices live apart from the market calculator. */
+.invoice-entry{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .8rem;font-size:.86rem}
+.invoice-entry a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .9rem;border-radius:.65rem;background:#f4d389;color:#172131;text-decoration:none;font-weight:750}
+.invoice-entry a:focus-visible{outline:2px solid white;outline-offset:3px}
+.invoice-entry span{color:#c1d2e5}

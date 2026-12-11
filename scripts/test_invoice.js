@@ -1,0 +1,16 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { decimal, parseRow, calcRow, calculate } = require('../invoice.js');
+const r = parseRow({ grams:'۲', price:'۳۰٬۰۰۰٬۰۰۰', fee:'۰٫۵', item:'قلم اول' }).row;
+assert.deepEqual(calcRow(r,'buy'),{base:60_000_000n,fee:300_000n,final:60_300_000n});
+assert.deepEqual(calcRow(r,'sell'),{base:60_000_000n,fee:300_000n,final:59_700_000n});
+const r2 = parseRow({grams:'٥٫٢',price:'25000000',fee:'٢٠',item:'قلم دوم'}).row;
+assert.deepEqual(calculate([r,r2],'buy'),{grams:7_200_000n,base:190_000_000n,fee:26_300_000n,final:216_300_000n});
+assert.equal(calculate([r,r2],'sell').final,163_700_000n);
+assert.equal(decimal('۰','fee'),0n);
+for(const [key,bad] of [['grams','1.0000001'],['price','300,00'],['price','1.1'],['fee','100.0001'],['fee','-1'],['price','1e6'],['grams','0x1'],['fee','']]) assert.equal(decimal(bad,key),null);
+const r3 = parseRow({grams:'۱٫۵',price:'۱',fee:'۵۰'}).row;
+assert.deepEqual(calcRow(r3,'buy'),{base:2n,fee:1n,final:3n});
+assert.equal(parseRow({grams:'0.01',price:'1',fee:'0'}).error,'بهای طلا (کمتر از یک تومان)');
+assert.equal(calcRow(parseRow({grams:'1000000',price:'1000000000000',fee:'0'}).row,'buy').final,1_000_000_000_000_000_000n);
+console.log('invoice-test: ok');

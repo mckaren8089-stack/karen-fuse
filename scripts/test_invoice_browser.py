@@ -1,0 +1,84 @@
+import atexit, http.server, os, pathlib, re, subprocess, tempfile, threading
+from playwright.sync_api import sync_playwright, expect
+tmp = tempfile.TemporaryDirectory(prefix='fuse-invoice-e2e-')
+atexit.register(tmp.cleanup)
+root = pathlib.Path(tmp.name)
+(root/'karen-fuse').symlink_to(pathlib.Path(__file__).resolve().parents[1], target_is_directory=True)
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*args): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *a,**k:Handler(*a,directory=root,**k))
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+base=f'http://127.0.0.1:{srv.server_port}/karen-fuse/'
+with sync_playwright() as p:
+ browser=p.chromium.launch(executable_path=os.getenv('FUSE_TEST_CHROMIUM'),headless=True)
+ for device in ('desktop','mobile'):
+  opts={'viewport':{'width':1360,'height':900}} if device=='desktop' else p.devices['Pixel 7']
+  cx=browser.new_context(**opts)
+  page=cx.new_page()
+  errors=[]
+  page.on('pageerror', lambda e: errors.append(str(e)))
+  page.goto(base,wait_until='domcontentloaded')
+  expect(page.get_by_role('link',name='صدور فاکتور طلا')).to_be_visible()
+  expect(page.locator('#calcToman')).to_be_visible()
+  page.wait_for_function('Boolean(navigator.serviceWorker.controller)',timeout=20000)
+  page.get_by_role('link',name='صدور فاکتور طلا').click()
+  expect(page.get_by_role('heading',name='صدور فاکتور طلا')).to_be_visible()
+  assert page.url.endswith('/karen-fuse/invoice.html')
+  sent=[]
+  page.on('request',lambda req: sent.append((req.method,req.url)))
+  expect(page.locator('#prepare')).to_be_disabled()
+  for id,val in [('reference','K-42'),('issuer','فروشنده تست'),('recipient','خریدار تست'),('notes','آزمایش چاپ واقعی'),('item','شمش نمونه'),('grams','۲'),('price','۳۰٬۰۰۰٬۰۰۰'),('fee','۰٫۵')]:
+   page.locator('#'+id).fill(val)
+  page.locator('#add-line').click()
+  page.locator('#prepare').click()
+  expect(page.locator('#paper-title')).to_have_text('فاکتور خرید طلا')
+  expect(page.locator('#totals')).to_contain_text('۶۰٬۳۰۰٬۰۰۰')
+  expect(page.locator('#paper-rows tr')).to_have_count(1)
+  page.evaluate('() => { window.__printCount=0; window.print=()=>{window.__printCount++}; }')
+  page.locator('#print-from-paper').click()
+  assert page.evaluate('() => window.__printCount') == 1
+  pdf=root/f'invoice-{device}.pdf'
+  page.pdf(path=str(pdf),prefer_css_page_size=True,print_background=False)
+  info=subprocess.check_output(['pdfinfo',pdf],text=True)
+  assert re.search(r'Pages:\s+1\b',info),info
+  extract=subprocess.check_output(['pdftotext','-raw',pdf,'-'],text=True)
+  assert 'K-42' in extract and ('۶۰٬۳۰۰٬۰۰۰' in extract or '۰۰۰٬۰۰۳٬۰۶' in extract), repr(extract)
+  assert '۳۰٬۰۰۰٬۰۰۰' in extract or '۰۰۰٬۰۰۰٬۰۳' in extract
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  page.locator('#side').select_option('sell')
+  expect(page.locator('#print')).to_be_disabled()
+  page.locator('#prepare').click()
+  expect(page.locator('#totals')).to_contain_text('۵۹٬۷۰۰٬۰۰۰')
+  expect(page.locator('#totals')).to_contain_text('مبلغ قابل دریافت')
+  page.locator('#item').fill('<script>alert("x")</script>')
+  page.locator('#grams').fill('١')
+  page.locator('#price').fill('۱۰۰۰')
+  page.locator('#fee').fill('۰')
+  page.locator('#add-line').click()
+  page.locator('#prepare').click()
+  expect(page.locator('#paper-rows tr')).to_have_count(2)
+  expect(page.locator('#totals')).to_contain_text('۵۹٬۷۰۱٬۰۰۰')
+  expect(page.locator('#paper-rows')).to_contain_text('<script>alert("x")</script>')
+  page.get_by_role('button',name='ویرایش ردیف ۱').click()
+  page.locator('#grams').fill('۳')
+  page.locator('#add-line').click()
+  page.get_by_role('button',name='حذف ردیف ۲').click()
+  page.locator('#prepare').click()
+  expect(page.locator('#paper-rows tr')).to_have_count(1)
+  expect(page.locator('#totals')).to_contain_text('۸۹٬۵۵۰٬۰۰۰')
+  assert not sent,sent
+  page.reload()
+  expect(page.locator('#prepare')).to_be_disabled()
+  assert page.locator('#recipient').input_value()==''
+  cx.set_offline(True)
+  page.goto(base+'invoice.html?offline=1',wait_until='domcontentloaded')
+  expect(page.locator('#prepare')).to_be_disabled()
+  for id,val in [('grams','۲'),('price','۳۰۰۰۰۰۰۰'),('fee','۰٫۵')]:
+   page.locator('#'+id).fill(val)
+  page.locator('#add-line').click()
+  page.locator('#prepare').click()
+  expect(page.locator('#totals')).to_contain_text('۶۰٬۳۰۰٬۰۰۰')
+  assert not errors, errors
+  print(device,'PASS',pdf.stat().st_size,'bytes; PDF text, purchase/sale, two rows, edit/delete, privacy, reload, offline')
+  cx.close()
+ browser.close()

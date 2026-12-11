@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>صدور فاکتور طلا | کارن فیوز</title>
+  <link rel="stylesheet" href="./invoice.css?v=1">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <script defer src="./invoice.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <a href="./">بازگشت به داشبورد کارن فیوز</a>
+      <h1>صدور فاکتور طلا</h1>
+      <p>اقلام را وارد کن، فاکتور را پیش‌نمایش بگیر و چاپ یا به‌صورت PDF ذخیره کن. اطلاعات فرم فقط تا وقتی این صفحه باز است می‌ماند و ارسال نمی‌شود.</p>
+    </header>
+    <section id="editor" aria-labelledby="editor-title">
+      <h2 id="editor-title">مشخصات فاکتور</h2>
+      <div class="fields">
+        <label>نوع معامله
+          <select id="side">
+            <option value="buy">خرید — مبلغ قابل پرداخت</option>
+            <option value="sell">فروش — مبلغ قابل دریافت</option>
+          </select>
+        </label>
+        <label>شمارهٔ فاکتور (اختیاری)<input id="reference" maxlength="40" autocomplete="off"></label>
+        <label>تاریخ<input id="date" type="date" required></label>
+        <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
+        <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
+      </div>
+      <h2>اقلام فاکتور</h2>
+      <form id="line-form" autocomplete="off">
+        <div class="fields">
+          <label>شرح قلم<input id="item" maxlength="100" placeholder="طلای ۱۸ عیار"></label>
+          <label>وزن (گرم)<input id="grams" type="text" inputmode="decimal" placeholder="۲" required></label>
+          <label>قیمت هر گرم (تومان)<input id="price" type="text" inputmode="numeric" placeholder="۳۰٬۰۰۰٬۰۰۰" required></label>
+          <label>کارمزد (درصد)<input id="fee" type="text" inputmode="decimal" value="۰٫۵" required></label>
+        </div>
+        <p id="form-error" class="error" role="alert"></p>
+        <div class="actions">
+          <button id="add-line" type="submit">افزودن قلم</button>
+          <button id="cancel-edit" type="button" hidden>لغو ویرایش</button>
+        </div>
+      </form>
+      <ul id="line-editors" aria-label="اقلام افزوده‌شده"></ul>
+      <label>توضیحات (اختیاری)<textarea id="notes" rows="2" maxlength="400" autocomplete="off"></textarea></label>
+      <div class="actions">
+        <button id="prepare" type="button" disabled>صدور و پیش‌نمایش</button>
+        <button id="print" type="button" disabled>چاپ / ذخیرهٔ PDF</button>
+      </div>
+      <p id="hint" role="status">برای صدور فاکتور، اول حداقل یک قلم اضافه کن.</p>
+    </section>
+    <article id="paper" aria-labelledby="paper-title" tabindex="-1" hidden>
+      <header class="paper-header">
+        <div><p class="brand">کارن فیوز</p><h2 id="paper-title">فاکتور طلا</h2></div>
+        <dl id="doc-info"></dl>
+      </header>
+      <table>
+        <caption>اقلام فاکتور • مبالغ به تومان</caption>
+        <thead><tr><th scope="col">ردیف</th><th scope="col">شرح</th><th scope="col">وزن (گرم)</th><th scope="col">قیمت هر گرم</th><th scope="col">بهای طلا</th><th scope="col">کارمزد</th><th scope="col">مبلغ ردیف</th></tr></thead>
+        <tbody id="paper-rows"></tbody>
+      </table>
+      <dl id="totals"></dl>
+      <p id="paper-notes" hidden></p>
+      <p class="paper-footnote">این برگه ثبت محاسبه است، نه صورتحساب رسمی یا مالیاتی. کارمزد خرید اضافه و کارمزد فروش کسر می‌شود. بهای طلا و کارمزد هر ردیف به نزدیک‌ترین تومان گرد می‌شوند.</p>
+    </article>
+    <div id="paper-actions" class="actions" hidden>
+      <button id="print-from-paper" type="button">چاپ / ذخیرهٔ PDF</button>
+      <a href="#editor">بازگشت به ویرایش</a>
+    </div>
+  </main>
+</body>
+</html>
