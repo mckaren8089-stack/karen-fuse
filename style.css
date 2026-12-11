@@ -275,6 +275,7 @@ footer{text-align:center;color:#63788f;font-size:.62rem;padding:0 14px 24px}
 .estimate-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.8em;margin-top:12px}
 .estimate-totals section{padding:.75em;background:rgba(82,215,232,.06);border:1px solid rgba(82,215,232,.14);border-radius:9px}
 .estimate-totals h4{margin:0 0 .55em;font-size:.86rem}
+.estimate-group-rows{margin:0 0 .65em;font-size:.75rem;line-height:1.6;overflow-wrap:anywhere}
 .estimate-totals dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4em .65em;font-size:.72rem}
 .estimate-totals dd{margin:0;font-variant-numeric:tabular-nums}
 .estimate-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}

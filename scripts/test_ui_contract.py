@@ -59,3 +59,6 @@ for dynamic_label in ('invoiceFeeLabel', 'invoiceFinalLabel'):
 for expected_label in ('افزوده', 'کسرشده', 'پرداختی', 'دریافتی'):
     assert expected_label in app, f"missing fee direction or amount label: {expected_label}"
 print("invoice-direction-label-contract: ok")
+assert app.count("groupRowsLabel(total)") == 2, "screen/print and Markdown must show the same row grouping"
+assert "ردیف‌های این جمع" in app
+print("invoice-transaction-row-group-contract: ok")

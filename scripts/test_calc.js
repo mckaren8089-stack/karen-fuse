@@ -44,6 +44,14 @@ const sellInverse=line({direction:'sell',inputType:'toman',inputValue:59_400_000
 assert.deepStrictEqual([buyInverse.gold,buyInverse.finalToman,sellInverse.gold,sellInverse.finalToman],[5,150e6,2,59_400_000]);
 const totals=invoiceTotals([buy1,buy2,sell1]);
 assert.strictEqual(totals.buy.count,2);
+assert.deepStrictEqual(totals.buy.rowNumbers,[1,2]);
+assert.deepStrictEqual(totals.sell.rowNumbers,[3]);
+const interleaved=invoiceTotals([buy1,sell1,buy2]);
+assert.deepStrictEqual(interleaved.buy.rowNumbers,[1,3]);
+assert.deepStrictEqual(interleaved.sell.rowNumbers,[2]);
+assert.strictEqual(interleaved.buy.finalToman,totals.buy.finalToman);
+assert.strictEqual(interleaved.sell.finalToman,totals.sell.finalToman);
+assert.deepStrictEqual(invoiceTotals([sell1,buy2]).buy.rowNumbers,[2]);
 assert.strictEqual(totals.buy.finalToman,210_600_000);
 assert.strictEqual(totals.buy.averagePrice,185e6/7);
 assert.strictEqual(totals.buy.effectivePrice,210_600_000/7);

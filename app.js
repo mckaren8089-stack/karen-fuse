@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.6.2';
+  const VERSION = '0.6.3';
   const ESTIMATE_LIMIT = 100;
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
   const EXPECTED_DATA_SECONDS = 300;
@@ -694,6 +694,7 @@
   };
   const weightLabel=v=>gf.format(v);
   const linePriceLabel=v=>nf.format(v);
+  const groupRowsLabel=total=>'ردیف‌های این جمع: '+total.rowNumbers.map(n=>nf.format(n)).join('، ');
   const sumFields=[
     ['gold','وزن کل (گرم)',weightLabel],
     ['baseToman','جمع بهای طلا (تومان)',nf.format],
@@ -740,7 +741,8 @@
     const totals=window.KarenCalc.invoiceTotals(estimateRows)||{};
     for(const [side,total] of Object.entries(totals)){
       const section=document.createElement('section');
-      section.append(estimateCell('h4','جمع '+transactionLabels[side].direction+' · '+nf.format(total.count)+' ردیف'));
+      section.append(estimateCell('h4','جمع '+transactionLabels[side].direction+' · '+nf.format(total.count)+' ردیف'),
+        estimateCell('p',groupRowsLabel(total),'estimate-group-rows'));
       const list=document.createElement('dl');
       for(const [key,label,format] of sumFields) list.append(estimateCell('dt',transactionLabels[side][label]||label),estimateCell('dd',format(total[key])));
       section.append(list);els.estimateTotals.append(section);
@@ -779,14 +781,14 @@
       '# کارن فیوز | پیش‌فاکتور طلا',
       '',
       'طلای ۱۸ عیار · مبلغ‌ها به تومان · برگهٔ تخمینی، نه فاکتور رسمی.',
-      'در خرید، کارمزد به بهای طلا اضافه می‌شود؛ در فروش، از بهای طلا کم می‌شود.',
+      'در خرید، کارمزد به بهای طلا اضافه می‌شود؛ در فروش، از بهای طلا کم می‌شود. جمع خرید و فروش جداست.',
       '',
       '| ردیف | نوع | مرجع | زمان مرجع | زمان ثبت | وزن (گرم) | قیمت واحد | بهای طلا | کارمزد٪ | مبلغ و اثر کارمزد | پرداختی یا دریافتی |',
       '|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|',
       ...estimateRows.map((row,i)=>'| '+[nf.format(i+1),transactionLabels[row.direction].direction,sourceLabel[row.source],row.referenceAt?dtf.format(new Date(row.referenceAt)):'—',dtf.format(new Date(row.at)),weightLabel(row.gold),linePriceLabel(row.price),nf.format(row.baseToman),pct(row.feePct),nf.format(row.feeToman)+' ('+transactionLabels[row.direction].feeAction+')',nf.format(row.finalToman)+' ('+transactionLabels[row.direction].finalAmount+')'].join(' | ')+' |')
     ];
     for(const [side,total] of Object.entries(window.KarenCalc.invoiceTotals(estimateRows)||{})){
-      lines.push('', '## جمع '+transactionLabels[side].direction,...sumFields.map(([k,label,format])=>'- '+(transactionLabels[side][label]||label)+': '+format(total[k])));
+      lines.push('', '## جمع '+transactionLabels[side].direction,groupRowsLabel(total),...sumFields.map(([k,label,format])=>'- '+(transactionLabels[side][label]||label)+': '+format(total[k])));
     }
     download('karen-fuse-estimate-'+new Date().toISOString().slice(0,10)+'.md',lines.join('\n')+'\n','text/markdown;charset=utf-8');
   });

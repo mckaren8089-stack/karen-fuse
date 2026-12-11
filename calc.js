@@ -116,14 +116,19 @@
   function invoiceTotals(lines){
     const totals={};
     for(const direction of ['buy','sell']){
-      const rows=lines.filter(row=>row.direction===direction);
+      const rowNumbers=[];
+      const rows=lines.filter((row,index)=>{
+        if(row.direction!==direction) return false;
+        rowNumbers.push(index+1);
+        return true;
+      });
       if(!rows.length) continue;
       const t=rows.reduce((sum,line)=>({
         gold:sum.gold+line.gold,baseToman:sum.baseToman+line.baseToman,
         feeToman:sum.feeToman+line.feeToman,finalToman:sum.finalToman+line.finalToman
       }),{gold:0,baseToman:0,feeToman:0,finalToman:0});
       if(!Number.isFinite(t.gold)||['baseToman','feeToman','finalToman'].some(k=>!Number.isSafeInteger(t[k]))) return null;
-      totals[direction]={...t,averagePrice:t.baseToman/t.gold,effectivePrice:t.finalToman/t.gold,count:rows.length};
+      totals[direction]={...t,averagePrice:t.baseToman/t.gold,effectivePrice:t.finalToman/t.gold,count:rows.length,rowNumbers};
     }
     return totals;
   }
