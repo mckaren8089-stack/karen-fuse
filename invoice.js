@@ -1,0 +1,181 @@
+(function (root) {
+  'use strict';
+
+  const scales = { grams: 1_000_000n, price: 1n, fee: 10_000n };
+  const feeDivisor = 100n * scales.fee;
+  const bounds = { grams: 1_000_000_000_000n, price: 1_000_000_000_000n, fee: feeDivisor };
+  const amount = new Intl.NumberFormat('fa-IR');
+  const weight = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 6 });
+  const percent = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 });
+
+  function decimal(raw, key) {
+    const fixed = { grams: 6, price: 0, fee: 4 }[key];
+    const t = String(raw).trim().replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) & 15))
+      .replace(/٫/g, '.').replace(/٬/g, ',');
+    if (t.length > 36 || !/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/.test(t)) return null;
+    const [whole, fraction = ''] = t.replace(/,/g, '').split('.');
+    if (fraction.length > fixed) return null;
+    const n = BigInt(whole) * scales[key] + BigInt(fraction.padEnd(fixed, '0') || '0');
+    return n <= bounds[key] ? n : null;
+  }
+
+  function rh(n, d) { return (n + d / 2n) / d; }
+
+  function calcRow(row, side) {
+    const base = rh(row.grams * row.price, scales.grams);
+    // Round visible ledger line items first; the PDF always adds up exactly.
+    const fee = rh(base * row.fee, feeDivisor);
+    return { base, fee, final: side === 'sell' ? base - fee : base + fee };
+  }
+
+  const selectors = { grams: 'وزن', price: 'قیمت هر گرم', fee: 'درصد کارمزد' };
+  function parseRow(values) {
+    const grams = decimal(values.grams, 'grams'), price = decimal(values.price, 'price'), fee = decimal(values.fee, 'fee');
+    if (grams === null || grams === 0n) return { error: selectors.grams };
+    if (price === null || price === 0n) return { error: selectors.price };
+    if (fee === null) return { error: selectors.fee };
+    const row = { grams, price, fee, item: String(values.item || '').trim().slice(0, 100) || 'طلای ۱۸ عیار' };
+    return calcRow(row, 'buy').base > 0n ? { row } : { error: 'بهای طلا (کمتر از یک تومان)' };
+  }
+
+  function calculate(rows, side) {
+    return rows.reduce((sums, row) => {
+      const r = calcRow(row, side);
+      return { grams: sums.grams + row.grams, base: sums.base + r.base, fee: sums.fee + r.fee, final: sums.final + r.final };
+    }, { grams: 0n, base: 0n, fee: 0n, final: 0n });
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { decimal, parseRow, calcRow, calculate };
+  if (!root.document) return;
+  const by = id => document.getElementById(id);
+  const node = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
+  const g = n => weight.format(Number(n) / Number(scales.grams));
+  const f = n => percent.format(Number(n) / Number(scales.fee));
+  const fm = n => amount.format(n);
+  const inputIds = ['item', 'grams', 'price', 'fee'];
+  const rowValues = () => Object.fromEntries(inputIds.map(id => [id, by(id).value]));
+  const rows = [];
+  let editing = null;
+  let issued = false;
+
+  const now = new Date();
+  by('date').value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const datePrintable = v => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(v + 'T12:00:00Z'));
+  const addPair = (el, name, value) => { el.append(node('dt', name), node('dd', value)); };
+  function printState() {
+    by('prepare').disabled = rows.length === 0 || editing !== null;
+    by('print').disabled = !issued;
+    by('paper').hidden = !issued;
+    by('paper-actions').hidden = !issued;
+  }
+  function invalidate() {
+    issued = false;
+    printState();
+    by('hint').textContent = rows.length ? 'برای خروجی، نسخهٔ جاری را صادر و پیش‌نمایش کن.' : 'برای صدور فاکتور، اول حداقل یک قلم اضافه کن.';
+  }
+  function resetForm() {
+    editing = null;
+    by('line-form').reset();
+    by('add-line').textContent = 'افزودن قلم';
+    by('cancel-edit').hidden = true;
+    by('form-error').textContent = '';
+  }
+  function renderEditors() {
+    const list = by('line-editors');
+    list.replaceChildren();
+    rows.forEach((r, i) => {
+      const li = node('li', '');
+      li.append(node('span', fm(i + 1) + ' · ' + r.item + ' · ' + g(r.grams) + ' گرم'));
+      const edit = node('button', 'ویرایش'), remove = node('button', 'حذف');
+      edit.type = remove.type = 'button';
+      edit.setAttribute('aria-label', 'ویرایش ردیف ' + fm(i + 1));
+      remove.setAttribute('aria-label', 'حذف ردیف ' + fm(i + 1));
+      edit.onclick = () => {
+        editing = i;
+        for (const id of inputIds) by(id).value = r.input[id];
+        by('add-line').textContent = 'ثبت تغییر قلم';
+        by('cancel-edit').hidden = false;
+        by('form-error').textContent = '';
+        invalidate();
+        by('item').focus();
+      };
+      remove.onclick = () => {
+        rows.splice(i, 1);
+        if (editing === i) resetForm();
+        else if (editing !== null && editing > i) editing--;
+        renderEditors();
+        invalidate();
+        by('item').focus();
+      };
+      const actions = node('span', '');
+      actions.classList.add('actions');
+      actions.append(edit, remove);
+      li.append(actions);
+      list.append(li);
+    });
+  }
+
+  by('line-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const input = rowValues();
+    const { row, error } = parseRow(input);
+    if (error) {
+      by('form-error').textContent = 'مقدار «' + error + '» را بررسی کن. وزن تا ۶ رقم اعشار، قیمت به تومان کامل و کارمزد تا ۱۰۰٪ پذیرفته می‌شود.';
+      return;
+    }
+    if (editing === null && rows.length >= 100) {
+      by('form-error').textContent = 'حداکثر ۱۰۰ قلم در یک فاکتور.';
+      return;
+    }
+    if (editing === null) rows.push({ ...row, input });
+    else rows[editing] = { ...row, input };
+    resetForm();
+    renderEditors();
+    invalidate();
+    by('hint').textContent = fm(rows.length) + ' قلم ثبت شد.';
+    by('item').focus();
+  });
+  by('cancel-edit').onclick = () => { resetForm(); invalidate(); };
+  for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', invalidate);
+  by('prepare').onclick = () => {
+    if (!rows.length || editing !== null || !by('date').reportValidity()) return;
+    const side = by('side').value;
+    const buy = side === 'buy';
+    const info = by('doc-info');
+    info.replaceChildren();
+    by('paper-title').textContent = buy ? 'فاکتور خرید طلا' : 'فاکتور فروش طلا';
+    addPair(info, 'تاریخ', datePrintable(by('date').value));
+    for (const [id, label] of [['reference', 'شماره'], ['issuer', 'صادرکننده'], ['recipient', 'طرف معامله']]) {
+      const v = by(id).value.trim();
+      if (v) addPair(info, label, v);
+    }
+    const labels = ['ردیف', 'شرح', 'وزن (گرم)', 'قیمت هر گرم', 'بهای طلا', buy ? 'افزایش کارمزد' : 'کسر کارمزد', 'مبلغ ردیف'];
+    by('paper-rows').replaceChildren(...rows.map((row, i) => {
+      const tr = node('tr', '');
+      const { base, fee, final } = calcRow(row, side);
+      const vals = [fm(i + 1), row.item, g(row.grams), fm(row.price), fm(base), fm(fee) + ' (' + f(row.fee) + '٪)', fm(final)];
+      vals.forEach((val, j) => {
+        const td = node('td', val);
+        td.dataset.caption = labels[j];
+        tr.append(td);
+      });
+      return tr;
+    }));
+    const totals = by('totals');
+    const sums = calculate(rows, side);
+    totals.replaceChildren();
+    addPair(totals, 'وزن کل', g(sums.grams) + ' گرم');
+    addPair(totals, 'جمع بهای طلا', fm(sums.base) + ' تومان');
+    addPair(totals, buy ? 'جمع کارمزد افزوده' : 'جمع کارمزد کسرشده', fm(sums.fee) + ' تومان');
+    addPair(totals, buy ? 'مبلغ قابل پرداخت' : 'مبلغ قابل دریافت', fm(sums.final) + ' تومان');
+    const notes = by('notes').value.trim();
+    by('paper-notes').textContent = notes ? 'توضیحات: ' + notes : '';
+    by('paper-notes').hidden = !notes;
+    issued = true;
+    printState();
+    by('hint').textContent = 'فاکتور آمادهٔ چاپ یا ذخیرهٔ PDF است.';
+    by('paper').focus();
+  };
+  by('print').onclick = by('print-from-paper').onclick = () => { if (issued) window.print(); };
+  printState();
+})(globalThis);

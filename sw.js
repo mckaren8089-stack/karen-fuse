@@ -1,5 +1,5 @@
-const CACHE='karen-fuse-v0.4.3';
-const ASSETS=['./','./index.html','./style.css','./calc.js?v=0.4.3','./app.js?v=0.4.3','./manifest.webmanifest','./icon.svg'];
+const CACHE='karen-fuse-v0.7.0';
+const ASSETS=['./','./index.html','./style.css','./calc.js?v=0.7.0','./app.js?v=0.7.0','./manifest.webmanifest','./icon.svg','./invoice.html','./invoice.js?v=1','./invoice.css?v=1'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
@@ -22,7 +22,12 @@ async function networkFirst(request){
     if(response && response.ok) cache.put(request,response.clone());
     return response;
   }catch{
-    return (await cache.match(request)) || (await cache.match('./index.html'));
+    const match = await cache.match(request);
+    if (match) return match;
+    const path = new URL(request.url).pathname;
+    if (path.endsWith('/invoice.html')) return (await cache.match('./invoice.html')) || Response.error();
+    if (request.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+    return Response.error();
   }
 }
 
@@ -38,7 +43,7 @@ async function cacheFirst(request){
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==location.origin || event.request.method!=='GET') return;
-  const isCore=event.request.mode==='navigate' ||
+  const isCore=event.request.mode==='navigate' || /\/invoice\.(?:html|js|css)$/.test(url.pathname) ||
     /\/(?:index\.html|app\.js|calc\.js|style\.css|manifest\.webmanifest)$/.test(url.pathname);
   event.respondWith(isCore?networkFirst(event.request):cacheFirst(event.request));
 });

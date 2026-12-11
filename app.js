@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.4.3';
+  const VERSION = '0.7.0';
   const STORE_KEY = 'karenFuse.v043';
   const LEGACY_KEYS = ['karenFuse.v04','karenFuse.v03','karenFuse.v02'];
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';

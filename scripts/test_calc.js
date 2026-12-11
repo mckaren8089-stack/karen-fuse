@@ -35,3 +35,5 @@ assert(basis.latestAt===now);
 assert(basis.buy>0 && basis.buy<1, 'latest positive Blu basis must not be poisoned by old negative outlier');
 assert(basis.sell>0 && basis.sell<1, 'latest sell basis must stay near recent observations');
 console.log('blu-basis-test: ok');
+
+require('./test_invoice.js');
