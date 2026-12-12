@@ -42,5 +42,7 @@ invoice = (root / "invoice.html").read_text("utf-8")
 invoice_js = (root / "invoice.js").read_text("utf-8")
 assert 'href="./invoice.html"' in html
 assert 'connect-src \'none\'' in invoice and 'form-action \'none\'' in invoice
-assert all(asset in sw for asset in ('./invoice.html','./invoice.js?v=1','./invoice.css?v=1'))
+invoice_assets = re.findall(r'(?:src|href)="(\./invoice\.(?:js|css)\?v=\d+)"', invoice)
+assert len(invoice_assets) == 2
+assert all(asset in sw for asset in ('./invoice.html', *invoice_assets))
 assert all(term not in invoice_js for term in ('fetch(', 'localStorage', 'sessionStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))

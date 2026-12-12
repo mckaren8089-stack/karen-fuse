@@ -62,8 +62,10 @@
   by('date').value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   const datePrintable = v => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(v + 'T12:00:00Z'));
   const addPair = (el, name, value) => { el.append(node('dt', name), node('dd', value)); };
+  const hasDraft = () => inputIds.some(id => by(id).value.trim() !== by(id).defaultValue.trim());
   function printState() {
-    by('prepare').disabled = rows.length === 0 || editing !== null;
+    by('prepare').disabled = rows.length === 0 || editing !== null || hasDraft();
+    by('discard-line').hidden = editing !== null || !hasDraft();
     by('print').disabled = !issued;
     by('paper').hidden = !issued;
     by('paper-actions').hidden = !issued;
@@ -71,7 +73,9 @@
   function invalidate() {
     issued = false;
     printState();
-    by('hint').textContent = rows.length ? 'برای خروجی، نسخهٔ جاری را صادر و پیش‌نمایش کن.' : 'برای صدور فاکتور، اول حداقل یک قلم اضافه کن.';
+    by('hint').textContent = editing !== null ? 'تغییر قلم فعلی را ثبت یا ویرایش را لغو کن.'
+      : hasDraft() ? 'قبل از صدور، قلم فعلی را اضافه یا پاک کن.'
+      : rows.length ? 'برای خروجی، نسخهٔ جاری را صادر و پیش‌نمایش کن.' : 'برای صدور فاکتور، اول حداقل یک قلم اضافه کن.';
   }
   function resetForm() {
     editing = null;
@@ -136,9 +140,11 @@
     by('item').focus();
   });
   by('cancel-edit').onclick = () => { resetForm(); invalidate(); };
+  by('discard-line').onclick = () => { resetForm(); invalidate(); by('item').focus(); };
+  for (const id of inputIds) by(id).addEventListener('input', invalidate);
   for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', invalidate);
   by('prepare').onclick = () => {
-    if (!rows.length || editing !== null || !by('date').reportValidity()) return;
+    if (!rows.length || editing !== null || hasDraft() || !by('date').reportValidity()) return;
     const side = by('side').value;
     const buy = side === 'buy';
     const info = by('doc-info');
