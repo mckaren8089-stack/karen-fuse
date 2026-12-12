@@ -1,5 +1,5 @@
-const CACHE='karen-fuse-v0.7.0';
-const ASSETS=['./','./index.html','./style.css','./calc.js?v=0.7.0','./app.js?v=0.7.0','./manifest.webmanifest','./icon.svg','./invoice.html','./invoice.js?v=1','./invoice.css?v=1'];
+const CACHE='karen-fuse-v0.7.1';
+const ASSETS=['./','./index.html','./style.css?v=0.7.1','./calc.js?v=0.7.1','./app.js?v=0.7.1','./manifest.webmanifest','./icon.svg?v=0.7.1','./invoice.html','./invoice.js?v=1','./invoice.css?v=1'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
