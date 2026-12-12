@@ -1,7 +1,7 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-12T12:02:14Z",
+  "fetched_at": "2026-12-12T18:03:07Z",
   "series": {
     "gold": [
       {
@@ -13510,5 +13510,9 @@
       }
     ]
   },
-  "errors": {}
+  "errors": {
+    "gold": "HTTPError: HTTP Error 502: Bad Gateway",
+    "usd": "HTTPError: HTTP Error 502: Bad Gateway",
+    "xau": "HTTPError: HTTP Error 502: Bad Gateway"
+  }
 }
