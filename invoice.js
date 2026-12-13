@@ -95,6 +95,14 @@
       edit.setAttribute('aria-label', 'ویرایش ردیف ' + fm(i + 1));
       remove.setAttribute('aria-label', 'حذف ردیف ' + fm(i + 1));
       edit.onclick = () => {
+        if (editing === i) { by('item').focus(); return; }
+        if (editing !== null || hasDraft()) {
+          by('form-error').textContent = editing !== null
+            ? 'قبل از رفتن به ردیف دیگر، ویرایش فعلی را ثبت یا لغو کن.'
+            : 'قبل از ویرایش ردیف‌ ثبت‌شده، قلم تازه را اضافه یا پاک کن.';
+          by('item').focus();
+          return;
+        }
         editing = i;
         for (const id of inputIds) by(id).value = r.input[id];
         by('add-line').textContent = 'ثبت تغییر قلم';
@@ -104,9 +112,13 @@
         by('item').focus();
       };
       remove.onclick = () => {
+        if (editing === i) {
+          by('form-error').textContent = 'قبل از حذف این ردیف، ویرایش فعلی را ثبت یا لغو کن.';
+          by('item').focus();
+          return;
+        }
         rows.splice(i, 1);
-        if (editing === i) resetForm();
-        else if (editing !== null && editing > i) editing--;
+        if (editing !== null && editing > i) editing--;
         renderEditors();
         invalidate();
         by('item').focus();
