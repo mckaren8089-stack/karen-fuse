@@ -1,4 +1,5 @@
-const CACHE='karen-fuse-v0.7.2-independent1';
+const CACHE='karen-fuse-v0.7.2-isolate-stats1';
+const ROOT = new URL(self.registration.scope).pathname;
 const ASSETS=['./','./index.html','./style.css?v=0.7.2','./calc.js?v=0.7.2','./app.js?v=0.7.2','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=2','./invoice.css?v=2','./visit.js'];
 
 self.addEventListener('install',event=>{
@@ -25,8 +26,8 @@ async function networkFirst(request){
     const match = await cache.match(request);
     if (match) return match;
     const path = new URL(request.url).pathname;
-    if (path.endsWith('/invoice.html')) return (await cache.match('./invoice.html')) || Response.error();
-    if (request.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+    if (path === ROOT + 'invoice.html') return (await cache.match('./invoice.html')) || Response.error();
+    if (request.mode === 'navigate' && (path === ROOT || path === ROOT + 'index.html')) return (await cache.match('./index.html')) || Response.error();
     return Response.error();
   }
 }
@@ -42,7 +43,10 @@ async function cacheFirst(request){
 
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
-  if(url.origin!==location.origin || event.request.method!=='GET') return;
+  if(url.origin!==location.origin || event.request.method!=='GET' || !url.pathname.startsWith(ROOT)) return;
+  const name = url.pathname.slice(ROOT.length);
+  // The owner dashboard, keys, and its own manifest are never served from the Fuse app cache.
+  if (/^stats(?:[.-]|$)/.test(name)) return;
   const isCore=event.request.mode==='navigate' || /\/invoice\.(?:html|js|css)$/.test(url.pathname) ||
     /\/(?:index\.html|app\.js|calc\.js|style\.css|manifest\.webmanifest)$/.test(url.pathname);
   event.respondWith(isCore?networkFirst(event.request):cacheFirst(event.request));
