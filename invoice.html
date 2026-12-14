@@ -7,7 +7,7 @@
   <title>صدور فاکتور طلا | کارن فیوز</title>
   <link rel="stylesheet" href="./invoice.css?v=2">
   <link rel="icon" href="./icon.svg?v=0.7.2" type="image/svg+xml">
-  <script defer src="./invoice.js?v=2"></script>
+  <script defer src="./invoice.js?v=4"></script>
 </head>
 <body>
   <main>
@@ -30,7 +30,7 @@
         <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
         <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
       </div>
-      <h2>اقلام فاکتور</h2>
+      <h2>پیش‌فاکتور</h2>
       <form id="line-form" autocomplete="off">
         <div class="fields">
           <label>شرح قلم<input id="item" maxlength="100" placeholder="طلای ۱۸ عیار"></label>
@@ -40,7 +40,7 @@
         </div>
         <p id="form-error" class="error" role="alert"></p>
         <div class="actions">
-          <button id="add-line" type="submit">افزودن قلم</button>
+          <button id="add-line" type="submit">افزودن به پیش‌فاکتور</button>
           <button id="discard-line" type="button" hidden>پاک‌کردن قلم ثبت‌نشده</button>
           <button id="cancel-edit" type="button" hidden>لغو ویرایش</button>
         </div>
@@ -48,10 +48,10 @@
       <ul id="line-editors" aria-label="اقلام افزوده‌شده"></ul>
       <label>توضیحات (اختیاری)<textarea id="notes" rows="2" maxlength="400" autocomplete="off"></textarea></label>
       <div class="actions">
-        <button id="prepare" type="button" disabled>صدور و پیش‌نمایش</button>
+        <button id="prepare" type="button" disabled>ایجاد فاکتور</button>
         <button id="print" type="button" disabled>چاپ / ذخیرهٔ PDF</button>
       </div>
-      <p id="hint" role="status">برای صدور فاکتور، اول حداقل یک قلم اضافه کن.</p>
+      <p id="hint" role="status">برای ایجاد فاکتور، اول یک ردیف به پیش‌فاکتور اضافه کن.</p>
     </section>
     <article id="paper" aria-labelledby="paper-title" tabindex="-1" hidden>
       <header class="paper-header">
