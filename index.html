@@ -26,7 +26,6 @@
   </header>
 
   <main class="dashboard">
-    <nav class="invoice-entry" aria-label="ابزار فاکتور"><a href="./invoice.html">صدور فاکتور طلا</a><span>اقلام، پیش‌نمایش و خروجی PDF</span></nav>
     <section class="overview-grid">
       <article class="panel gold-panel">
         <div class="panel-top">
@@ -141,7 +140,7 @@
       <div class="chart-help">روی نمودار لمس کن و بکش؛ قیمت و زمان نزدیک‌ترین نقطه نشان داده می‌شود. نقاط واقعی با نقطه مشخص‌اند و فاصله‌های بدون Snapshot فقط با خط نقطه‌چین کم‌رنگ به هم متصل می‌شوند؛ این خط دادهٔ ساختگی نیست.</div>
     </section>
 
-    <section class="panel calculator-panel">
+    <section class="panel calculator-panel" aria-label="ابزارها: ماشین‌حساب و فاکتور">
       <div class="section-title">
         <div>
           <span class="kicker">پیش‌فاکتور لحظه‌ای</span>
@@ -183,12 +182,16 @@
         </div>
       </div>
       <div class="calculator-help">هرکدام از «تومان» یا «گرم» را تغییر بده؛ فیلد دیگر بر اساس قیمت مرجع همان لحظه و کارمزد انتخابی محاسبه می‌شود.</div>
+      <nav class="invoice-entry" aria-label="ابزار فاکتور">
+        <a id="createInvoice" href="./invoice.html">ایجاد فاکتور</a>
+        <span>محاسبهٔ فعلی به پیش‌فاکتور منتقل می‌شود؛ صدور با تأیید توست.</span>
+      </nav>
     </section>
   </main>
 
-  <footer>Karen Fuse V0.7.2</footer>
-  <script src="calc.js?v=0.7.2"></script>
-  <script src="app.js?v=0.7.2"></script>
+  <footer>Karen Fuse V0.7.3</footer>
+  <script src="calc.js?v=0.7.3"></script>
+  <script src="app.js?v=0.7.3"></script>
   <script defer src="./visit.js" data-site="fuse" data-endpoint="https://karen-stats.mckaren8089.workers.dev"></script>
 </body>
 </html>
