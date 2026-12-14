@@ -14,14 +14,50 @@ with sync_playwright() as p:
  for device in ('desktop','mobile'):
   opts={'viewport':{'width':1360,'height':900}} if device=='desktop' else p.devices['Pixel 7']
   cx=browser.new_context(**opts)
+  # Replay committed snapshots locally instead of hitting live data during invoice QA.
+  data = pathlib.Path(__file__).resolve().parents[1] / 'data'
+  def replay(route):
+   file = data / route.request.url.split('?')[0].rsplit('/', 1)[-1]
+   if file.is_file():
+    route.fulfill(path=file, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+   else:
+    route.abort()
+  cx.route('https://raw.githubusercontent.com/**/data/**', replay)
   page=cx.new_page()
   errors=[]
   page.on('pageerror', lambda e: errors.append(str(e)))
   page.goto(base,wait_until='domcontentloaded')
-  expect(page.get_by_role('link',name='صدور فاکتور طلا')).to_be_visible()
+  expect(page.get_by_role('link',name='ایجاد فاکتور')).to_be_visible()
+  assert page.locator('.calculator-panel #createInvoice').count() == 1
   expect(page.locator('#calcToman')).to_be_visible()
   page.wait_for_function('Boolean(navigator.serviceWorker.controller)',timeout=20000)
-  page.get_by_role('link',name='صدور فاکتور طلا').click()
+  page.wait_for_function("document.querySelector('#invoiceReference').textContent !== '—'")
+  page.locator('#calcGold').fill('۲')
+  page.get_by_role('link',name='ایجاد فاکتور').click()
+  expect(page.locator('#line-editors li')).to_have_count(1)
+  expect(page.locator('#paper')).to_be_hidden()
+  assert page.evaluate("sessionStorage.getItem('karen-fuse-invoice-handoff-v1')") is None
+  prompts=[]
+  allow=[False]
+  def confirm(dialog):
+   prompts.append((dialog.type, dialog.message))
+   (dialog.accept if allow[0] else dialog.dismiss)()
+  page.on('dialog', confirm)
+  page.locator('#prepare').click()
+  expect(page.locator('#paper')).to_be_hidden()
+  expect(page.locator('#line-editors li')).to_have_count(1)
+  assert prompts == [('confirm', 'آیا فاکتور صادر شود؟')]
+  allow[0]=True
+  page.locator('#prepare').click()
+  expect(page.locator('#paper')).to_be_visible()
+  expect(page.locator('#paper-rows tr td').nth(2)).to_have_text('۲')
+  assert prompts == [('confirm', 'آیا فاکتور صادر شود؟')] * 2
+  page.evaluate('() => { window.__printed = 0; window.print = () => { window.__printed++; }; }')
+  page.locator('#print-from-paper').click()
+  assert page.evaluate('() => window.__printed') == 1 and len(prompts) == 2, (page.evaluate('() => window.__printed'), prompts)
+  page.remove_listener('dialog', confirm)
+  page.reload(wait_until='domcontentloaded')
+  page.on('dialog', lambda dialog: dialog.accept())
   expect(page.get_by_role('heading',name='صدور فاکتور طلا')).to_be_visible()
   assert page.url.endswith('/karen-fuse/invoice.html')
   sent=[]
@@ -53,7 +89,7 @@ with sync_playwright() as p:
   page.get_by_role('button',name='ویرایش ردیف ۱').click()
   expect(page.locator('#grams')).to_have_value('۱')
   expect(page.locator('#form-error')).to_contain_text('قلم تازه')
-  expect(page.locator('#add-line')).to_have_text('افزودن قلم')
+  expect(page.locator('#add-line')).to_have_text('افزودن به پیش‌فاکتور')
   page.locator('#discard-line').click()
   expect(page.locator('#grams')).to_have_value('')
   page.locator('#prepare').click()
