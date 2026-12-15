@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "snapshot_ts": "2026-12-15T15:04:34Z",
-  "generated_at": "2026-12-15T15:04:34Z",
+  "snapshot_ts": "2026-12-15T15:09:33Z",
+  "generated_at": "2026-12-15T15:09:33Z",
   "sources": {
     "alanchand": {
       "source_key": "alanchand",
       "name": "الان چند",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
       "source_updated_at": null,
       "status": "OK",
       "ok": true,
       "error": null,
-      "gold18_toman": 24798010,
+      "gold18_toman": 24788770,
       "gold18_status": "OK",
       "gold18_source_updated_at": null,
       "gold18_error": null,
@@ -30,21 +30,21 @@
     "tgju": {
       "source_key": "tgju",
       "name": "TGJU",
-      "collected_at": "2026-12-15T15:04:33Z",
-      "updated_at": "2026-12-15T15:04:33Z",
-      "source_updated_at": "2026-12-15 17:05:45",
-      "status": "STALE",
-      "ok": false,
+      "collected_at": "2026-12-15T15:09:32Z",
+      "updated_at": "2026-12-15T15:09:32Z",
+      "source_updated_at": "2026-12-15 18:21:33",
+      "status": "OK",
+      "ok": true,
       "error": null,
-      "gold18_toman": 24972500,
-      "gold18_status": "STALE",
-      "gold18_source_updated_at": "2026-12-15 16:29:21",
+      "gold18_toman": 24852200,
+      "gold18_status": "OK",
+      "gold18_source_updated_at": "2026-12-15 18:21:33",
       "gold18_error": null,
-      "usd_toman": 285450,
+      "usd_toman": 284860,
       "usd_buy_toman": null,
       "usd_sell_toman": null,
-      "usd_status": "STALE",
-      "usd_source_updated_at": "2026-12-15 17:05:45",
+      "usd_status": "OK",
+      "usd_source_updated_at": "2026-12-15 18:19:32",
       "usd_error": null,
       "xau_usd": null,
       "xau_status": "MISSING",
@@ -54,13 +54,13 @@
     "estjt": {
       "source_key": "estjt",
       "name": "اتحادیه طلا تهران",
-      "collected_at": "2026-12-15T15:04:34Z",
-      "updated_at": "2026-12-15T15:04:34Z",
+      "collected_at": "2026-12-15T15:09:33Z",
+      "updated_at": "2026-12-15T15:09:33Z",
       "source_updated_at": null,
       "status": "OK",
       "ok": true,
       "error": null,
-      "gold18_toman": 24654900,
+      "gold18_toman": 24618000,
       "gold18_status": "OK",
       "gold18_source_updated_at": null,
       "gold18_error": null,
@@ -78,8 +78,8 @@
     "pashizi": {
       "source_key": "pashizi",
       "name": "پشیزی",
-      "collected_at": "2026-12-15T15:04:31Z",
-      "updated_at": "2026-12-15T15:04:31Z",
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
       "source_updated_at": null,
       "status": "ERROR",
       "ok": false,
@@ -102,8 +102,8 @@
     "zarscan": {
       "source_key": "zarscan",
       "name": "زر اسکن",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
       "source_updated_at": null,
       "status": "MISSING",
       "ok": false,
@@ -126,8 +126,8 @@
     "geram18": {
       "source_key": "geram18",
       "name": "گرم ۱۸",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
+      "collected_at": "2026-12-15T15:09:32Z",
+      "updated_at": "2026-12-15T15:09:32Z",
       "source_updated_at": null,
       "status": "MISSING",
       "ok": false,
@@ -150,13 +150,13 @@
     "navasan_widget": {
       "source_key": "navasan_widget",
       "name": "نوسان",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
       "source_updated_at": null,
       "status": "OK",
       "ok": true,
       "error": null,
-      "gold18_toman": 24851100,
+      "gold18_toman": 24788770,
       "gold18_status": "OK",
       "gold18_source_updated_at": null,
       "gold18_error": null,
@@ -174,9 +174,9 @@
     "gold_api": {
       "source_key": "gold_api",
       "name": "Gold API",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
-      "source_updated_at": "2026-12-15T15:04:03Z",
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
+      "source_updated_at": "2026-12-15T15:09:03Z",
       "status": "OK",
       "ok": true,
       "error": null,
@@ -190,19 +190,19 @@
       "usd_status": "MISSING",
       "usd_source_updated_at": null,
       "usd_error": null,
-      "xau_usd": 3695.44,
+      "xau_usd": 3695.62,
       "xau_status": "OK",
-      "xau_source_updated_at": "2026-12-15T15:04:03Z",
+      "xau_source_updated_at": "2026-12-15T15:09:03Z",
       "xau_error": null
     },
     "tgju_xau": {
       "source_key": "tgju_xau",
       "name": "TGJU اونس",
-      "collected_at": "2026-12-15T15:04:32Z",
-      "updated_at": "2026-12-15T15:04:32Z",
-      "source_updated_at": "2026-12-15 16:14:05",
-      "status": "STALE",
-      "ok": false,
+      "collected_at": "2026-12-15T15:09:31Z",
+      "updated_at": "2026-12-15T15:09:31Z",
+      "source_updated_at": "2026-12-15 18:24:20",
+      "status": "OK",
+      "ok": true,
       "error": null,
       "gold18_toman": null,
       "gold18_status": "MISSING",
@@ -214,45 +214,45 @@
       "usd_status": "MISSING",
       "usd_source_updated_at": null,
       "usd_error": null,
-      "xau_usd": 3707.49,
-      "xau_status": "STALE",
-      "xau_source_updated_at": "2026-12-15 16:14:05",
+      "xau_usd": 3692.94,
+      "xau_status": "OK",
+      "xau_source_updated_at": "2026-12-15 18:24:20",
       "xau_error": null
     }
   },
   "consensus": {
-    "gold18_toman": 24798010.0,
-    "usd_toman": 286325.0,
-    "xau_usd": 3695.44
+    "gold18_toman": 24788770.0,
+    "usd_toman": 285800.0,
+    "xau_usd": 3694.28
   },
   "source_counts": {
-    "gold": 3,
-    "usd": 2,
-    "xau": 1
+    "gold": 4,
+    "usd": 3,
+    "xau": 2
   },
-  "gold_source_count": 3,
-  "usd_source_count": 2,
-  "xau_source_count": 1,
+  "gold_source_count": 4,
+  "usd_source_count": 3,
+  "xau_source_count": 2,
   "spread": {
-    "gold_pct": 0.7912,
-    "usd_pct": 0.3667,
-    "xau_pct": null
+    "gold_pct": 0.9448,
+    "usd_pct": 0.6963,
+    "xau_pct": 0.0725
   },
   "quality": {
     "gold": {
       "level": "high",
-      "source_count": 3,
-      "spread_pct": 0.7912
+      "source_count": 4,
+      "spread_pct": 0.9448
     },
     "usd": {
-      "level": "medium",
-      "source_count": 2,
-      "spread_pct": 0.3667
+      "level": "high",
+      "source_count": 3,
+      "spread_pct": 0.6963
     },
     "xau": {
-      "level": "single_source",
-      "source_count": 1,
-      "spread_pct": null
+      "level": "medium",
+      "source_count": 2,
+      "spread_pct": 0.0725
     }
   }
 }
