@@ -75,12 +75,12 @@
     printState();
     by('hint').textContent = editing !== null ? 'تغییر قلم فعلی را ثبت یا ویرایش را لغو کن.'
       : hasDraft() ? 'قبل از صدور، قلم فعلی را اضافه یا پاک کن.'
-      : rows.length ? 'برای خروجی، نسخهٔ جاری را صادر و پیش‌نمایش کن.' : 'برای صدور فاکتور، اول حداقل یک قلم اضافه کن.';
+      : rows.length ? 'برای صدور، «ایجاد فاکتور» را بزن.' : 'برای ایجاد فاکتور، اول یک ردیف به پیش‌فاکتور اضافه کن.';
   }
   function resetForm() {
     editing = null;
     by('line-form').reset();
-    by('add-line').textContent = 'افزودن قلم';
+    by('add-line').textContent = 'افزودن به پیش‌فاکتور';
     by('cancel-edit').hidden = true;
     by('form-error').textContent = '';
   }
@@ -95,18 +95,30 @@
       edit.setAttribute('aria-label', 'ویرایش ردیف ' + fm(i + 1));
       remove.setAttribute('aria-label', 'حذف ردیف ' + fm(i + 1));
       edit.onclick = () => {
+        if (editing === i) { by('item').focus(); return; }
+        if (editing !== null || hasDraft()) {
+          by('form-error').textContent = editing !== null
+            ? 'قبل از رفتن به ردیف دیگر، ویرایش فعلی را ثبت یا لغو کن.'
+            : 'قبل از ویرایش ردیف‌ ثبت‌شده، قلم تازه را اضافه یا پاک کن.';
+          by('item').focus();
+          return;
+        }
         editing = i;
         for (const id of inputIds) by(id).value = r.input[id];
-        by('add-line').textContent = 'ثبت تغییر قلم';
+        by('add-line').textContent = 'ثبت تغییر ردیف';
         by('cancel-edit').hidden = false;
         by('form-error').textContent = '';
         invalidate();
         by('item').focus();
       };
       remove.onclick = () => {
+        if (editing === i) {
+          by('form-error').textContent = 'قبل از حذف این ردیف، ویرایش فعلی را ثبت یا لغو کن.';
+          by('item').focus();
+          return;
+        }
         rows.splice(i, 1);
-        if (editing === i) resetForm();
-        else if (editing !== null && editing > i) editing--;
+        if (editing !== null && editing > i) editing--;
         renderEditors();
         invalidate();
         by('item').focus();
@@ -145,6 +157,7 @@
   for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', invalidate);
   by('prepare').onclick = () => {
     if (!rows.length || editing !== null || hasDraft() || !by('date').reportValidity()) return;
+    if (!window.confirm('آیا فاکتور صادر شود؟')) return;
     const side = by('side').value;
     const buy = side === 'buy';
     const info = by('doc-info');
@@ -183,5 +196,23 @@
     by('paper').focus();
   };
   by('print').onclick = by('print-from-paper').onclick = () => { if (issued) window.print(); };
+  try {
+    const key = 'karen-fuse-invoice-handoff-v1';
+    const saved = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    const transfer = saved ? JSON.parse(saved) : null;
+    if (transfer && Date.now() >= transfer.createdAt && Date.now() - transfer.createdAt < 60000 &&
+        ['buy', 'sell'].includes(transfer.direction) &&
+        ['grams', 'price', 'fee'].every(id => typeof transfer[id] === 'string')) {
+      const input = { item: '', grams: transfer.grams, price: transfer.price, fee: transfer.fee };
+      const { row } = parseRow(input);
+      if (row) {
+        by('side').value = transfer.direction;
+        rows.push({ ...row, input });
+        renderEditors();
+        by('hint').textContent = 'محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.';
+      }
+    }
+  } catch { /* No durable storage or network transfer is needed for the editor. */ }
   printState();
 })(globalThis);

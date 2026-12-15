@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.7.2';
+  const VERSION = '0.7.3';
   const STORE_KEY = 'karenFuse.v043';
   const LEGACY_KEYS = ['karenFuse.v04','karenFuse.v03','karenFuse.v02'];
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
@@ -650,6 +650,22 @@
     els.invoiceSpread.textContent=pct(latest?.spread?.gold_pct);
     els.invoiceQuality.textContent=qualityLabel(latest?.quality?.gold);
   }
+
+  document.getElementById('createInvoice')?.addEventListener('click', () => {
+    try {
+      const target = 'karen-fuse-invoice-handoff-v1';
+      sessionStorage.removeItem(target);
+      const { direction, lastInput } = state.calculator;
+      const inputType = lastInput === 'gold' ? 'gold' : 'toman';
+      const inputValue = num(inputType === 'gold' ? els.calcGold.value : els.calcToman.value);
+      const price = marketConsensusPrice();
+      const feePct = currentCalcFee();
+      const estimate = window.KarenCalc?.calculate({ direction, inputType, inputValue, price, feePct });
+      const grams = inputType === 'gold' ? inputValue : estimate?.finalResult;
+      if (!estimate || !Number.isFinite(grams) || grams <= 0 || !Number.isInteger(price)) return;
+      sessionStorage.setItem(target, JSON.stringify({ createdAt: Date.now(), direction, grams: grams.toFixed(6), price: String(price), fee: feePct.toFixed(4) }));
+    } catch { /* The invoice editor remains usable when browser storage is unavailable. */ }
+  });
 
   function renderAll(){
     renderOverview();

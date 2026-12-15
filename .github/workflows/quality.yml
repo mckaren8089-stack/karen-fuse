@@ -46,12 +46,30 @@ jobs:
         run: node scripts/test_calc.js
       - name: Validate UI contract
         run: python scripts/test_ui_contract.py
+      - name: Test invoice calculations
+        run: node scripts/test_invoice.js
+      - name: Replay healthy, stale, and unavailable providers
+        run: python scripts/test_source_isolation.py
+
+  live-source-diagnostics:
+    name: Live market provider diagnostics
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - name: Probe XAU and TGJU historical sources
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        id: probe
         run: python scripts/collect_prices.py --probe
-      - name: Run collector integration
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+      - name: Run collector integration even if the probe fails
+        id: integration
+        if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
         run: python scripts/collect_prices.py
-      - name: Validate generated data contract
-        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+      - name: Validate freshly generated data
+        if: ${{ !cancelled() && steps.integration.outcome == 'success' }}
         run: python scripts/test_data_contract.py

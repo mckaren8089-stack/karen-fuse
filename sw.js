@@ -1,9 +1,9 @@
-const CACHE='karen-fuse-v0.7.2-isolate-stats1';
+const CACHE='karen-fuse-v0.7.3-invoice-flow1';
 const ROOT = new URL(self.registration.scope).pathname;
-const ASSETS=['./','./index.html','./style.css?v=0.7.2','./calc.js?v=0.7.2','./app.js?v=0.7.2','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=2','./invoice.css?v=2','./visit.js'];
+const ASSETS=['./','./index.html','./style.css?v=0.7.2','./calc.js?v=0.7.3','./app.js?v=0.7.3','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=4','./invoice.css?v=2','./visit.js'];
 
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{

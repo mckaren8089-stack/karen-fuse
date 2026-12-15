@@ -45,4 +45,6 @@ assert 'connect-src \'none\'' in invoice and 'form-action \'none\'' in invoice
 invoice_assets = re.findall(r'(?:src|href)="(\./invoice\.(?:js|css)\?v=\d+)"', invoice)
 assert len(invoice_assets) == 2
 assert all(asset in sw for asset in ('./invoice.html', *invoice_assets))
-assert all(term not in invoice_js for term in ('fetch(', 'localStorage', 'sessionStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))
+assert all(term not in invoice_js for term in ('fetch(', 'localStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))
+
+assert re.findall(r'sessionStorage\.(\w+)', invoice_js) == ['getItem', 'removeItem'], 'invoice may only consume the one-time calculator handoff'
