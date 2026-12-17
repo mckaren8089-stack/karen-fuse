@@ -15,7 +15,7 @@
     <div class="brand">
       <img class="brand-mark" src="icon.svg?v=0.7.2" width="36" height="36" alt="" />
       <div>
-        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.7.2</span></div>
+        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.7.4</span></div>
         <span class="brand-sub">نبض چندمنبعی بازار طلا، دلار و اونس</span>
       </div>
     </div>
@@ -26,6 +26,7 @@
   </header>
 
   <main class="dashboard">
+    <aside id="appNotice" class="panel" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-label="اطلاعیهٔ کارن‌فیوز" hidden></aside>
     <section class="overview-grid">
       <article class="panel gold-panel">
         <div class="panel-top">
@@ -189,9 +190,10 @@
     </section>
   </main>
 
-  <footer>Karen Fuse V0.7.3</footer>
-  <script src="calc.js?v=0.7.3"></script>
-  <script src="app.js?v=0.7.3"></script>
+  <footer>Karen Fuse V0.7.4</footer>
+  <script src="calc.js?v=0.7.4"></script>
+  <script src="app.js?v=0.7.4"></script>
+  <script type="module" src="./notice-client.mjs"></script>
   <script defer src="./visit.js" data-site="fuse" data-endpoint="https://karen-stats.mckaren8089.workers.dev"></script>
 </body>
 </html>

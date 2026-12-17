@@ -1,6 +1,6 @@
-const CACHE='karen-fuse-v0.7.3-invoice-flow1';
+const CACHE='karen-fuse-v0.7.4-notice1';
 const ROOT = new URL(self.registration.scope).pathname;
-const ASSETS=['./','./index.html','./style.css?v=0.7.2','./calc.js?v=0.7.3','./app.js?v=0.7.3','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=4','./invoice.css?v=2','./visit.js'];
+const ASSETS=['./','./index.html','./style.css?v=0.7.2','./calc.js?v=0.7.4','./app.js?v=0.7.4','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=4','./invoice.css?v=2','./visit.js','./notice-client.mjs','./owner-public.mjs'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))).then(()=>self.skipWaiting()));
@@ -47,7 +47,7 @@ self.addEventListener('fetch',event=>{
   const name = url.pathname.slice(ROOT.length);
   // The owner dashboard, keys, and its own manifest are never served from the Fuse app cache.
   if (/^stats(?:[.-]|$)/.test(name)) return;
-  const isCore=event.request.mode==='navigate' || /\/invoice\.(?:html|js|css)$/.test(url.pathname) ||
+  const isCore=name==="notice-client.mjs" || name==="owner-public.mjs" || event.request.mode==='navigate' || /\/invoice\.(?:html|js|css)$/.test(url.pathname) ||
     /\/(?:index\.html|app\.js|calc\.js|style\.css|manifest\.webmanifest)$/.test(url.pathname);
   event.respondWith(isCore?networkFirst(event.request):cacheFirst(event.request));
 });
