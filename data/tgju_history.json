@@ -1,18 +1,9 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-20T19:40:49Z",
+  "fetched_at": "2026-12-21T01:41:50Z",
   "series": {
     "gold": [
-      {
-        "date": "2025-04-02",
-        "open": 8185300.0,
-        "low": 8185300.0,
-        "high": 8300600.0,
-        "close": 8238200.0,
-        "change": 56500.0,
-        "change_pct": 0.69
-      },
       {
         "date": "2025-04-04",
         "open": 8246100.0,
@@ -4503,18 +4494,18 @@
         "close": 25202700.0,
         "change": 61900.0,
         "change_pct": 0.25
+      },
+      {
+        "date": "2026-12-20",
+        "open": 25203100.0,
+        "low": 24829900.0,
+        "high": 25209800.0,
+        "close": 24838400.0,
+        "change": 364300.0,
+        "change_pct": 1.47
       }
     ],
     "usd": [
-      {
-        "date": "2025-03-29",
-        "open": 103885.0,
-        "low": 102780.0,
-        "high": 103920.0,
-        "close": 102780.0,
-        "change": 1115.0,
-        "change_pct": 1.08
-      },
       {
         "date": "2025-04-04",
         "open": 103290.0,
@@ -9005,6 +8996,15 @@
         "close": 287500.0,
         "change": 1000.0,
         "change_pct": 0.35
+      },
+      {
+        "date": "2026-12-20",
+        "open": 286710.0,
+        "low": 286500.0,
+        "high": 290700.0,
+        "close": 287290.0,
+        "change": 210.0,
+        "change_pct": 0.07
       }
     ],
     "xau": [
@@ -13510,9 +13510,5 @@
       }
     ]
   },
-  "errors": {
-    "gold": "HTTPError: HTTP Error 500: Internal Server Error",
-    "usd": "HTTPError: HTTP Error 500: Internal Server Error",
-    "xau": "HTTPError: HTTP Error 500: Internal Server Error"
-  }
+  "errors": {}
 }
