@@ -1,7 +1,7 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-21T13:44:16Z",
+  "fetched_at": "2026-12-21T19:45:35Z",
   "series": {
     "gold": [
       {
@@ -13510,5 +13510,9 @@
       }
     ]
   },
-  "errors": {}
+  "errors": {
+    "gold": "HTTPError: HTTP Error 500: Internal Server Error",
+    "usd": "HTTPError: HTTP Error 500: Internal Server Error",
+    "xau": "HTTPError: HTTP Error 500: Internal Server Error"
+  }
 }
