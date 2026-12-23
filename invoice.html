@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data/latest.json; form-action 'none'; base-uri 'none'">
   <title>صدور فاکتور طلا | کارن فیوز</title>
-  <link rel="stylesheet" href="./invoice.css?v=3">
+  <link rel="stylesheet" href="./invoice.css?v=4">
   <link rel="icon" href="./icon.svg?v=0.7.2" type="image/svg+xml">
-  <script defer src="./language.js?v=1"></script>
-  <script defer src="./invoice.js?v=5"></script>
+  <script defer src="./language.js?v=2"></script>
+  <script defer src="./invoice.js?v=6"></script>
 </head>
 <body>
   <main>
@@ -19,7 +19,7 @@
       <p>اقلام را وارد کن، فاکتور را پیش‌نمایش بگیر و چاپ یا به‌صورت PDF ذخیره کن. اطلاعات فرم فقط تا وقتی این صفحه باز است می‌ماند و ارسال نمی‌شود.</p>
     </header>
     <section id="editor" aria-labelledby="editor-title">
-      <h2 id="editor-title">مشخصات فاکتور</h2>
+      <h2 id="editor-title">پیش‌فاکتور</h2>
       <div class="fields">
         <label>نوع معامله
           <select id="side">
@@ -27,19 +27,23 @@
             <option value="sell">فروش — مبلغ قابل دریافت</option>
           </select>
         </label>
-        <label>شمارهٔ فاکتور (اختیاری)<input id="reference" maxlength="40" autocomplete="off"></label>
-        <label>تاریخ<input id="date" type="date" required></label>
-        <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
-        <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
       </div>
-      <h2>پیش‌فاکتور</h2>
       <form id="line-form" autocomplete="off">
         <div class="fields">
           <label>شرح قلم<input id="item" maxlength="100" placeholder="طلای ۱۸ عیار"></label>
-          <label>وزن (گرم)<input id="grams" type="text" inputmode="decimal" placeholder="۲" required></label>
-          <label>قیمت هر گرم (تومان)<input id="price" type="text" inputmode="numeric" placeholder="۳۰٬۰۰۰٬۰۰۰" required></label>
+          <label>مرجع قیمت
+            <select id="price-source"><option value="consensus">اجماع بازار</option><option value="manual">قیمت دستی</option></select>
+          </label>
+          <label>قیمت هر گرم (تومان)<input id="price" type="text" inputmode="numeric" placeholder="۳۰٬۰۰۰٬۰۰۰" readonly></label>
+          <label>روش محاسبه
+            <select id="calc-mode"><option value="weight">بر اساس وزن</option><option value="budget">بر اساس مبلغ</option></select>
+          </label>
+          <label>وزن (گرم)<input id="grams" type="text" inputmode="decimal" placeholder="۲"></label>
+          <label>مبلغ کل با کارمزد (تومان)<input id="budget" type="text" inputmode="numeric" placeholder="۳۰٬۰۰۰٬۰۰۰" readonly></label>
           <label>کارمزد (درصد)<input id="fee" type="text" inputmode="decimal" value="۰٫۵" required></label>
         </div>
+        <div class="actions"><button id="refresh-quote" type="button">به‌روزرسانی قیمت اجماع</button><span id="quote-status" role="status"></span></div>
+        <dl id="line-calc" aria-label="محاسبهٔ قلم" aria-live="polite"></dl>
         <p id="form-error" class="error" role="alert"></p>
         <div class="actions">
           <button id="add-line" type="submit">افزودن به پیش‌فاکتور</button>
@@ -48,6 +52,13 @@
         </div>
       </form>
       <ul id="line-editors" aria-label="اقلام افزوده‌شده"></ul>
+      <h2>مشخصات فاکتور</h2>
+      <div class="fields">
+        <label>شمارهٔ فاکتور (اختیاری)<input id="reference" maxlength="40" autocomplete="off"></label>
+        <label>تاریخ<input id="date" type="date" required></label>
+        <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
+        <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
+      </div>
       <label>توضیحات (اختیاری)<textarea id="notes" rows="2" maxlength="400" autocomplete="off"></textarea></label>
       <div class="actions">
         <button id="prepare" type="button" disabled>ایجاد فاکتور</button>

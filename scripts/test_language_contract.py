@@ -20,7 +20,7 @@ for filename,app in [('index.html','app.js'),('invoice.html','invoice.js')]:
  text=(root/filename).read_text('utf-8')
  assert 'lang="fa" dir="rtl"' in text
  assert text.count('data-language-toggle')==1
- assert text.index('language.js?v=1')<text.index(app)
+ assert text.index('language.js?v=2')<text.index(app)
  c=Coverage();c.feed(text);assert not c.missing,(filename,c.missing)
  print(filename,c.count,'authored Persian text/attribute entries mapped')
 for filename in ('app.js','invoice.js','notice-client.mjs'):
@@ -29,7 +29,7 @@ for filename in ('app.js','invoice.js','notice-client.mjs'):
  assert set(used)<=mapping.keys(),(filename,set(used)-mapping.keys())
  print(filename,len(used),'runtime translation references mapped')
 sw=(root/'sw.js').read_text('utf-8')
-assert './language.js?v=1' in sw and 'language\\.js' in sw
+assert './language.js?v=2' in sw and 'language\\.js' in sw
 assert 'new Intl.NumberFormat' in language and 'new Intl.DateTimeFormat' in language
 assert 'localStorage.setItem(KEY,language)' in language and 'karen-fuse.language.v1' in language
 assert 'fetch(' not in language and 'sendBeacon(' not in language and 'sessionStorage' not in language
