@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { decimal, parseRow, calcRow, calculate } = require('../invoice.js');
+const { decimal, parseRow, calcRow, calculate, weightForBudget, marketQuote } = require('../invoice.js');
 const r = parseRow({ grams:'۲', price:'۳۰٬۰۰۰٬۰۰۰', fee:'۰٫۵', item:'قلم اول' }).row;
 assert.deepEqual(calcRow(r,'buy'),{base:60_000_000n,fee:300_000n,final:60_300_000n});
 assert.deepEqual(calcRow(r,'sell'),{base:60_000_000n,fee:300_000n,final:59_700_000n});
@@ -14,3 +14,21 @@ assert.deepEqual(calcRow(r3,'buy'),{base:2n,fee:1n,final:3n});
 assert.equal(parseRow({grams:'0.01',price:'1',fee:'0'}).error,'بهای طلا (کمتر از یک تومان)');
 assert.equal(calcRow(parseRow({grams:'1000000',price:'1000000000000',fee:'0'}).row,'buy').final,1_000_000_000_000_000_000n);
 console.log('invoice-test: ok');
+
+const price=30_000_000n, budget=30_000_000n;
+for (const fee of [0n,5000n,200000n]) for(const side of ['buy','sell']){
+ const grams=weightForBudget(budget,price,fee,side);
+ const result=calcRow({grams,price,fee},side);
+ assert(result.final<=budget);
+ assert(calcRow({grams:grams+1n,price,fee},side).final>budget);
+}
+assert.equal(weightForBudget(budget,price,1000000n,'sell'),null);
+assert.equal(weightForBudget(1n,price,0n,'buy'),null);
+const ts=Date.now(), snapshot={snapshot_ts:new Date(ts).toISOString(),consensus:{gold18_toman:30000000},source_counts:{gold:3}};
+assert.deepEqual(marketQuote(snapshot,ts),{price:'30000000',timestamp:ts,count:3});
+assert.equal(marketQuote({...snapshot,source_counts:{gold:1}},ts),null);
+assert.equal(marketQuote(snapshot,ts+900001),null);
+assert.equal(marketQuote(snapshot,ts-60001),null);
+assert.equal(marketQuote({...snapshot,consensus:{gold18_toman:0}},ts),null);
+assert.equal(marketQuote(null,ts),null);
+console.log('budget and public consensus gates: ok');

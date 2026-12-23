@@ -1,12 +1,12 @@
 (function (root) {
   'use strict';
 
-  const scales = { grams: 1_000_000n, price: 1n, fee: 10_000n };
+  const scales = { grams: 1_000_000n, price: 1n, fee: 10_000n, budget: 1n };
   const feeDivisor = 100n * scales.fee;
-  const bounds = { grams: 1_000_000_000_000n, price: 1_000_000_000_000n, fee: feeDivisor };
+  const bounds = { grams: 1_000_000_000_000n, price: 1_000_000_000_000n, fee: feeDivisor, budget: 2_000_000_000_000_000_000n };
 
   function decimal(raw, key) {
-    const fixed = { grams: 6, price: 0, fee: 4 }[key];
+    const fixed = { grams: 6, price: 0, fee: 4, budget: 0 }[key];
     const t = String(raw).trim().replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) & 15))
       .replace(/٫/g, '.').replace(/٬/g, ',');
     if (t.length > 36 || !/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/.test(t)) return null;
@@ -42,7 +42,34 @@
     }, { grams: 0n, base: 0n, fee: 0n, final: 0n });
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { decimal, parseRow, calcRow, calculate };
+  // Use the same rounding as the printed ledger. Never exceed a target amount.
+  function weightForBudget(budget, price, fee, side) {
+    if (budget === null || budget <= 0n || price === null || price <= 0n || fee === null ||
+        (side === 'sell' && fee === feeDivisor)) return null;
+    let lo = 0n, hi = bounds.grams;
+    if (calcRow({grams:hi,price,fee},side).final < budget) return null;
+    while (lo < hi) {
+      const mid = (lo + hi + 1n) / 2n;
+      if (calcRow({grams:mid,price,fee},side).final <= budget) lo = mid;
+      else hi = mid - 1n;
+    }
+    return lo > 0n && calcRow({grams:lo,price,fee},side).final > 0n ? lo : null;
+  }
+
+  function marketQuote(snapshot, now = Date.now()) {
+    const price = snapshot?.consensus?.gold18_toman;
+    const timestamp = Date.parse(snapshot?.snapshot_ts || snapshot?.generated_at || '');
+    const count = snapshot?.source_counts?.gold ?? snapshot?.gold_source_count ?? snapshot?.quality?.gold?.source_count;
+    if (!Number.isSafeInteger(price) || price <= 0 || BigInt(price) > bounds.price ||
+        !Number.isInteger(count) || count < 2 || !Number.isFinite(timestamp) ||
+        timestamp > now + 60000 || now - timestamp > 900000) return null;
+    return { price: String(price), timestamp, count };
+  }
+  function gramsText(n) {
+    return String(n / scales.grams) + '.' + String(n % scales.grams).padStart(6, '0');
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { decimal, parseRow, calcRow, calculate, weightForBudget, marketQuote };
   if (!root.document) return;
   const {t,numberFormat,dateFormat}=root.KarenLanguage||{t:v=>v,numberFormat:o=>new Intl.NumberFormat('fa-IR',o),dateFormat:o=>new Intl.DateTimeFormat('fa-IR',o)};
   const amount=numberFormat();
@@ -58,12 +85,62 @@
   const rows = [];
   let editing = null;
   let issued = false;
+  let currentQuote = null, quoteBusy = false, lockedQuote = null;
+  const quoteUrl = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data/latest.json';
+  const quoteDate = dateFormat({dateStyle:'short',timeStyle:'short',timeZone:'Asia/Tehran'});
+  function chosenQuote(){
+    return lockedQuote || (currentQuote && Date.now()-currentQuote.timestamp <= 900000 ? currentQuote : null);
+  }
+  function paintQuote(){
+    const auto=by('price-source').value==='consensus';
+    const q=chosenQuote();
+    by('price').readOnly=auto;
+    by('refresh-quote').disabled=quoteBusy;
+    if(auto) by('price').value=q ? q.price : '';
+    by('quote-status').textContent=quoteBusy?t('در حال دریافت اجماع…'):
+      auto && q ? (lockedQuote?t('قیمت ثبت‌شدهٔ قلم • '):t('اجماع بازار • ')) + quoteDate.format(new Date(q.timestamp)) + ' • ' + fm(q.count) + t(' منبع')
+      : auto ? t('اجماع تازه در دسترس نیست؛ قیمت دستی را انتخاب کن یا دوباره تلاش کن.')
+      : t('قیمت دستی؛ بدون تغییر خودکار');
+  }
+  function recalculate(){
+    paintQuote();
+    const budgetMode=by('calc-mode').value==='budget';
+    by('grams').readOnly=budgetMode;
+    by('budget').readOnly=!budgetMode;
+    const price=decimal(by('price').value,'price'),fee=decimal(by('fee').value,'fee'),side=by('side').value;
+    if(budgetMode) {
+      const grams=weightForBudget(decimal(by('budget').value,'budget'),price,fee,side);
+      by('grams').value=grams===null?'':gramsText(grams);
+    }
+    const {row}=parseRow(rowValues());
+    const result=row?calcRow(row,side):null;
+    if(!budgetMode) by('budget').value=result?String(result.final):'';
+    const preview=by('line-calc');preview.replaceChildren();
+    if(result){
+      addPair(preview,t('بهای طلا'),fm(result.base)+t(' تومان'));
+      addPair(preview,t('کارمزد'),fm(result.fee)+t(' تومان'));
+      addPair(preview,side==='buy'?t('مبلغ قابل پرداخت'):t('مبلغ قابل دریافت'),fm(result.final)+t(' تومان'));
+      if(budgetMode) addPair(preview,t('اختلاف با مبلغ ورودی'),fm(decimal(by('budget').value,'budget')-result.final)+t(' تومان'));
+    }
+    by('add-line').disabled=!result || (budgetMode && result.final===0n);
+  }
+  async function refreshQuote(){
+    if(quoteBusy)return;
+    quoteBusy=true;paintQuote();
+    try {
+      const response=await fetch(quoteUrl,{method:'GET',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!response.ok)throw new Error('quote unavailable');
+      currentQuote=marketQuote(await response.json());
+    }catch{currentQuote=null;}
+    finally{quoteBusy=false;recalculate();printState();}
+  }
 
   const now = new Date();
   by('date').value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   const datePrintable = v => dateFormat( { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(v + 'T12:00:00Z'));
   const addPair = (el, name, value) => { el.append(node('dt', name), node('dd', value)); };
-  const hasDraft = () => inputIds.some(id => by(id).value.trim() !== by(id).defaultValue.trim());
+  const hasDraft = () => ['item','fee',by('calc-mode').value==='budget'?'budget':'grams'].some(id => by(id).value.trim() !== by(id).defaultValue.trim()) ||
+    (by('price-source').value==='manual' && by('price').value.trim() !== '');
   function printState() {
     by('prepare').disabled = rows.length === 0 || editing !== null || hasDraft();
     by('discard-line').hidden = editing !== null || !hasDraft();
@@ -81,6 +158,8 @@
   function resetForm() {
     editing = null;
     by('line-form').reset();
+    lockedQuote=null;
+    recalculate();
     by('add-line').textContent = t('افزودن به پیش‌فاکتور');
     by('cancel-edit').hidden = true;
     by('form-error').textContent = '';
@@ -90,7 +169,7 @@
     list.replaceChildren();
     rows.forEach((r, i) => {
       const li = node('li', '');
-      li.append(node('span', fm(i + 1) + ' · ' + (r.input.item.trim()?r.item:t(r.item)) + ' · ' + g(r.grams) + t(' گرم')));
+      li.append(node('span', fm(i + 1) + ' · ' + (r.input.item.trim()?r.item:t(r.item)) + ' · ' + g(r.grams) + t(' گرم') + ' · ' + (r.quote?t('اجماع بازار'):t('قیمت دستی'))));
       const edit = node('button', t('ویرایش')), remove = node('button', t('حذف'));
       edit.type = remove.type = 'button';
       edit.setAttribute('aria-label', t('ویرایش ردیف ') + fm(i + 1));
@@ -105,7 +184,11 @@
           return;
         }
         editing = i;
+        by('price-source').value=r.quote?'consensus':'manual';
+        lockedQuote=r.quote||null;
+        by('calc-mode').value='weight';
         for (const id of inputIds) by(id).value = r.input[id];
+        recalculate();
         by('add-line').textContent = t('ثبت تغییر ردیف');
         by('cancel-edit').hidden = false;
         by('form-error').textContent = '';
@@ -134,6 +217,7 @@
 
   by('line-form').addEventListener('submit', event => {
     event.preventDefault();
+    recalculate();
     const input = rowValues();
     const { row, error } = parseRow(input);
     if (error) {
@@ -144,8 +228,11 @@
       by('form-error').textContent = t('حداکثر ۱۰۰ قلم در یک فاکتور.');
       return;
     }
-    if (editing === null) rows.push({ ...row, input });
-    else rows[editing] = { ...row, input };
+    const quote=by('price-source').value==='consensus'?chosenQuote():null;
+    if(by('price-source').value==='consensus'&&!quote) return;
+    if (by('add-line').disabled) return;
+    if (editing === null) rows.push({ ...row, input, quote });
+    else rows[editing] = { ...row, input, quote };
     resetForm();
     renderEditors();
     invalidate();
@@ -154,8 +241,15 @@
   });
   by('cancel-edit').onclick = () => { resetForm(); invalidate(); };
   by('discard-line').onclick = () => { resetForm(); invalidate(); by('item').focus(); };
-  for (const id of inputIds) by(id).addEventListener('input', invalidate);
-  for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', invalidate);
+  for (const id of [...inputIds,'budget']) by(id).addEventListener('input', () => {recalculate();invalidate();});
+  by('price-source').addEventListener('change',()=>{
+    lockedQuote=null;
+    if(by('price-source').value==='manual') by('price').value='';
+    recalculate();invalidate();
+  });
+  by('calc-mode').addEventListener('change',()=>{recalculate();invalidate();});
+  by('refresh-quote').onclick=()=>{lockedQuote=null;by('price-source').value='consensus';void refreshQuote();invalidate();};
+  for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', () => {if(id==='side')recalculate();invalidate();});
   by('prepare').onclick = () => {
     if (!rows.length || editing !== null || hasDraft() || !by('date').reportValidity()) return;
     if (!window.confirm(t('آیا فاکتور صادر شود؟'))) return;
@@ -177,7 +271,7 @@
     by('paper-rows').replaceChildren(...rows.map((row, i) => {
       const tr = node('tr', '');
       const { base, fee, final } = calcRow(row, side);
-      const vals = [fm(i + 1), row.input.item.trim()?row.item:t(row.item), g(row.grams), fm(row.price), fm(base), fm(fee) + ' (' + f(row.fee) + t('٪') + ')', fm(final)];
+      const vals = [fm(i + 1), row.input.item.trim()?row.item:t(row.item), g(row.grams), fm(row.price) + ' (' + (row.quote?t('اجماع بازار'):t('قیمت دستی')) + ')', fm(base), fm(fee) + ' (' + f(row.fee) + t('٪') + ')', fm(final)];
       vals.forEach((val, j) => {
         const td = node('td', val);
         td.dataset.caption = labels[j];
@@ -201,6 +295,7 @@
   }
   root.addEventListener('karen-fuse-language-change',()=>{
     renderEditors();
+    recalculate();
     by('add-line').textContent=editing===null?t('افزودن به پیش‌فاکتور'):t('ثبت تغییر ردیف');
     by('form-error').textContent='';
     if(issued) renderPaper();else invalidate();
@@ -218,11 +313,14 @@
       const { row } = parseRow(input);
       if (row) {
         by('side').value = transfer.direction;
-        rows.push({ ...row, input });
+        const suppliedQuote=marketQuote(transfer.quote);
+        rows.push({ ...row, input, quote:suppliedQuote?.price===input.price?suppliedQuote:null });
         renderEditors();
         by('hint').textContent = t('محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.');
       }
     }
   } catch { /* No durable storage or network transfer is needed for the editor. */ }
+  recalculate();
   printState();
+  void refreshQuote();
 })(globalThis);

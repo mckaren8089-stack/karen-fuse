@@ -41,10 +41,13 @@ assert "Mark every real observation" in app, "sparse chart windows must show rea
 invoice = (root / "invoice.html").read_text("utf-8")
 invoice_js = (root / "invoice.js").read_text("utf-8")
 assert 'href="./invoice.html"' in html
-assert 'connect-src \'none\'' in invoice and 'form-action \'none\'' in invoice
+assert "connect-src https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data/latest.json" in invoice and 'form-action \'none\'' in invoice
 invoice_assets = re.findall(r'(?:src|href)="(\./invoice\.(?:js|css)\?v=\d+)"', invoice)
 assert len(invoice_assets) == 2
 assert all(asset in sw for asset in ('./invoice.html', *invoice_assets))
-assert all(term not in invoice_js for term in ('fetch(', 'localStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))
+assert all(term not in invoice_js for term in ('localStorage', 'innerHTML', 'indexedDB', 'sendBeacon'))
 
+assert invoice_js.count('fetch(')==1
+assert "const quoteUrl = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data/latest.json';" in invoice_js
+assert "fetch(quoteUrl,{method:'GET',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})" in invoice_js
 assert re.findall(r'sessionStorage\.(\w+)', invoice_js) == ['getItem', 'removeItem'], 'invoice may only consume the one-time calculator handoff'

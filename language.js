@@ -200,6 +200,20 @@
   "توضیحات: ": "Notes: ",
   "فاکتور آمادهٔ چاپ یا ذخیرهٔ PDF است.": "Invoice is ready to print or save as PDF.",
   "محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.": "The calculator estimate was added to the draft. Select “Create invoice” to issue.",
+  "مرجع قیمت": "Price reference",
+  "قیمت دستی": "Manual price",
+  "روش محاسبه": "Calculation mode",
+  "بر اساس وزن": "By weight",
+  "بر اساس مبلغ": "By amount",
+  "مبلغ کل با کارمزد (تومان)": "Total including fee (toman)",
+  "به‌روزرسانی قیمت اجماع": "Refresh consensus quote",
+  "محاسبهٔ قلم": "Item calculation",
+  "در حال دریافت اجماع…": "Fetching consensus…",
+  "قیمت ثبت‌شدهٔ قلم • ": "Saved item quote • ",
+  "اجماع بازار • ": "Market consensus • ",
+  "اجماع تازه در دسترس نیست؛ قیمت دستی را انتخاب کن یا دوباره تلاش کن.": "No fresh consensus; choose manual price or retry.",
+  "قیمت دستی؛ بدون تغییر خودکار": "Manual price; no automatic changes",
+  "اختلاف با مبلغ ورودی": "Difference from target amount",
   "راوی: ": "Notice: "
 };
   let language='fa';

@@ -60,3 +60,9 @@ th:nth-child(2){width:22%}
 .lang-toggle{float:inline-end;margin-inline-start:10px;min-width:44px}
 
 @media screen and (max-width:630px){caption{display:block;width:100%;text-align:start}}
+
+#line-calc{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:.3rem .7rem;padding:.6rem .8rem;margin:.5rem 0;background:#0a1727;border-radius:.45rem}
+#line-calc:empty{display:none}
+#line-calc dd{margin:0;font-weight:700;text-align:end;overflow-wrap:anywhere}
+input[readonly]{color:var(--dim);border-style:dashed}
+#quote-status{font-size:.9rem;color:var(--dim);overflow-wrap:anywhere}

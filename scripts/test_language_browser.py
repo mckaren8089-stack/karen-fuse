@@ -69,6 +69,7 @@ with sync_playwright() as playwright:
   expect(page.locator('#line-editors li')).to_have_count(1)
   expect(page.locator('#line-editors li')).to_contain_text('18K gold')
   assert page.evaluate("sessionStorage.getItem('karen-fuse-invoice-handoff-v1')") is None
+  page.locator('#price-source').select_option('manual')
   page.locator('#recipient').fill('Test recipient')
   page.locator('#item').fill('قلم نمونه')
   page.locator('#grams').fill('2')
@@ -113,6 +114,6 @@ with sync_playwright() as playwright:
   expect(page.locator('h1')).to_have_text('صدور فاکتور طلا')
   assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
   assert not errors,errors
-  print(kind,'PASS: RTL default, EN/FA switch, chart/calculator persistence, one visit, notice, draft preservation, issued PDF, no invoice requests, reload privacy, offline switch')
+  print(kind,'PASS: RTL default, EN/FA switch, chart/calculator persistence, one visit, notice, draft preservation, issued PDF, only public quote read and no form transmission, reload privacy, offline switch')
   ctx.close()
  browser.close()
