@@ -8,18 +8,19 @@
   <title>Karen Fuse</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg?v=0.7.2" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css?v=0.7.2" />
+  <link rel="stylesheet" href="style.css?v=0.7.5" />
 </head>
 <body>
   <header class="appbar">
     <div class="brand">
       <img class="brand-mark" src="icon.svg?v=0.7.2" width="36" height="36" alt="" />
       <div>
-        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.7.4</span></div>
+        <div class="brand-line"><strong>Karen Fuse</strong><span class="version">V0.7.5</span></div>
         <span class="brand-sub">نبض چندمنبعی بازار طلا، دلار و اونس</span>
       </div>
     </div>
     <div class="header-status">
+      <button type="button" class="lang-toggle" data-language-toggle aria-label="Switch to English" lang="en">EN</button>
       <span id="netStatus" class="status-dot">آنلاین</span>
       <span id="dataAge" class="status-age">—</span>
     </div>
@@ -190,9 +191,10 @@
     </section>
   </main>
 
-  <footer>Karen Fuse V0.7.4</footer>
-  <script src="calc.js?v=0.7.4"></script>
-  <script src="app.js?v=0.7.4"></script>
+  <footer>Karen Fuse V0.7.5</footer>
+  <script src="./language.js?v=1"></script>
+  <script src="calc.js?v=0.7.5"></script>
+  <script src="app.js?v=0.7.5"></script>
   <script type="module" src="./notice-client.mjs"></script>
   <script defer src="./visit.js" data-site="fuse" data-endpoint="https://karen-stats.mckaren8089.workers.dev"></script>
 </body>

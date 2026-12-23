@@ -259,3 +259,9 @@ footer{text-align:center;color:#63788f;font-size:.62rem;padding:0 14px 24px}
 .invoice-entry a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .9rem;border-radius:.65rem;background:#f4d389;color:#172131;text-decoration:none;font-weight:750}
 .invoice-entry a:focus-visible{outline:2px solid white;outline-offset:3px}
 .invoice-entry span{color:#c1d2e5}
+
+/* Language choice is a local preference; no extra network or visit event. */
+.lang-toggle{flex:0 0 auto;min-width:40px;min-height:44px;background:rgba(255,255,255,.055);color:var(--text);border:1px solid var(--line);border-radius:11px;font-weight:700}
+.lang-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+html[dir="ltr"] .status-dot:before{margin-left:0;margin-right:5px}
+@media(max-width:440px){.header-status{flex-wrap:wrap;justify-content:flex-end}.appbar{gap:6px}.brand-sub{line-height:1.35}.lang-toggle{min-height:40px}}
