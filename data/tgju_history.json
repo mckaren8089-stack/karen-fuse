@@ -1,18 +1,9 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-22T19:50:49Z",
+  "fetched_at": "2026-12-23T01:52:06Z",
   "series": {
     "gold": [
-      {
-        "date": "2025-04-05",
-        "open": 7721800.0,
-        "low": 7721800.0,
-        "high": 8016600.0,
-        "close": 7986300.0,
-        "change": 275800.0,
-        "change_pct": 3.58
-      },
       {
         "date": "2025-04-06",
         "open": 7983600.0,
@@ -4503,18 +4494,18 @@
         "close": 25184700.0,
         "change": 346300.0,
         "change_pct": 1.39
+      },
+      {
+        "date": "2026-12-22",
+        "open": 24938900.0,
+        "low": 24938800.0,
+        "high": 25094600.0,
+        "close": 25036900.0,
+        "change": 147800.0,
+        "change_pct": 0.59
       }
     ],
     "usd": [
-      {
-        "date": "2025-04-05",
-        "open": 102820.0,
-        "low": 102780.0,
-        "high": 104520.0,
-        "close": 104520.0,
-        "change": 1955.0,
-        "change_pct": 1.91
-      },
       {
         "date": "2025-04-06",
         "open": 104535.0,
@@ -9005,18 +8996,18 @@
         "close": 290090.0,
         "change": 2800.0,
         "change_pct": 0.97
+      },
+      {
+        "date": "2026-12-22",
+        "open": 288900.0,
+        "low": 288900.0,
+        "high": 291000.0,
+        "close": 289500.0,
+        "change": 590.0,
+        "change_pct": 0.2
       }
     ],
     "xau": [
-      {
-        "date": "2025-03-13",
-        "open": 2932.66,
-        "low": 2932.03,
-        "high": 2989.64,
-        "close": 2987.75,
-        "change": 55.7,
-        "change_pct": 1.9
-      },
       {
         "date": "2025-03-14",
         "open": 2988.38,
@@ -13507,12 +13498,17 @@
         "close": 3645.55,
         "change": 8.98,
         "change_pct": 0.25
+      },
+      {
+        "date": "2026-12-22",
+        "open": 3598.0,
+        "low": 3593.79,
+        "high": 3625.44,
+        "close": 3593.79,
+        "change": 51.76,
+        "change_pct": 1.44
       }
     ]
   },
-  "errors": {
-    "gold": "HTTPError: HTTP Error 500: Internal Server Error",
-    "usd": "HTTPError: HTTP Error 500: Internal Server Error",
-    "xau": "HTTPError: HTTP Error 500: Internal Server Error"
-  }
+  "errors": {}
 }
