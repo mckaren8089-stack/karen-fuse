@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.7.4';
+  const VERSION = '0.7.5';
   const STORE_KEY = 'karenFuse.v043';
   const LEGACY_KEYS = ['karenFuse.v04','karenFuse.v03','karenFuse.v02'];
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
@@ -12,11 +12,12 @@
   const LOCAL_HISTORY_LIMIT = 1000;
   const GAP_WARN_MS = 45 * 60 * 1000;
 
-  const nf = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
-  const pf = new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const gf = new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
-  const xf = new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const dtf = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'short', timeStyle: 'short' });
+  const {t,sourceName,numberFormat,dateFormat}=window.KarenLanguage||{t:v=>v,sourceName:(_key,value)=>value,numberFormat:o=>new Intl.NumberFormat('fa-IR',o),dateFormat:o=>new Intl.DateTimeFormat('fa-IR',o)};
+  const nf = numberFormat( { maximumFractionDigits: 0 });
+  const pf = numberFormat( { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gf = numberFormat( { minimumFractionDigits: 0, maximumFractionDigits: 4 });
+  const xf = numberFormat( { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dtf = dateFormat( { dateStyle: 'short', timeStyle: 'short' });
 
   const $ = id => document.getElementById(id);
   const ids = [
@@ -116,10 +117,10 @@
   function money(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? nf.format(Math.round(Number(v))) : '—'; }
   function grams(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? gf.format(Number(v)) : '—'; }
   function xauMoney(v){ return Number.isFinite(Number(v)) && Number(v)>0 ? '$' + xf.format(Number(v)) : '—'; }
-  function pct(v){ return Number.isFinite(Number(v)) ? pf.format(Number(v)) + '٪' : '—'; }
+  function pct(v){ return Number.isFinite(Number(v)) ? pf.format(Number(v)) + t('٪') : '—'; }
   function signedPct(v){
     if(!Number.isFinite(v)) return '—';
-    return (v>0?'+':'') + pf.format(v) + '٪';
+    return (v>0?'+':'') + pf.format(v) + t('٪');
   }
   function ageSeconds(ts){
     const t = new Date(ts || 0).getTime();
@@ -129,16 +130,16 @@
   function ageLabel(ts){
     const s=ageSeconds(ts);
     if(!Number.isFinite(s)) return '—';
-    if(s<60) return nf.format(Math.round(s))+' ثانیه';
-    if(s<3600) return nf.format(Math.round(s/60))+' دقیقه';
-    if(s<86400) return nf.format(Math.round(s/3600))+' ساعت';
-    return nf.format(Math.round(s/86400))+' روز';
+    if(s<60) return nf.format(Math.round(s))+t(' ثانیه');
+    if(s<3600) return nf.format(Math.round(s/60))+t(' دقیقه');
+    if(s<86400) return nf.format(Math.round(s/3600))+t(' ساعت');
+    return nf.format(Math.round(s/86400))+t(' روز');
   }
   function escapeHtml(s){ return String(s ?? '').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
   function snapshotTs(){ return latest?.snapshot_ts || latest?.generated_at || null; }
   function qualityLabel(q){
     const level=typeof q==='string'?q:q?.level;
-    return ({high:'بالا',medium:'متوسط',low:'پایین',single_source:'تک‌منبع',unavailable:'ناموجود'})[level] || '—';
+    return ({high:t('بالا'),medium:t('متوسط'),low:t('پایین'),single_source:t('تک‌منبع'),unavailable:t('ناموجود')})[level] || '—';
   }
   function formatMoneyField(el){
     const v=num(el?.value);
@@ -272,19 +273,20 @@
     els.goldMax.textContent=gvals.length?money(Math.max(...gvals)):'—';
 
     const sources=latest?.sources||{};
-    const bidask=Object.values(sources).find(s=>Number(s?.usd_buy_toman)>0&&Number(s?.usd_sell_toman)>0) || {};
+    const bidaskEntry=Object.entries(sources).find(([,s])=>Number(s?.usd_buy_toman)>0&&Number(s?.usd_sell_toman)>0);
+    const bidask=bidaskEntry?.[1]||{};
     els.usdBuy.textContent=money(bidask.usd_buy_toman);
     els.usdSell.textContent=money(bidask.usd_sell_toman);
     els.usdSourceNote.textContent=bidask?.name
-      ? 'خرید/فروش: '+bidask.name+' • عدد بزرگ: اجماع'
-      : 'عدد بزرگ: اجماع منابع';
+      ? t('خرید/فروش: ')+sourceName(bidaskEntry?.[0],bidask.name)+t(' • عدد بزرگ: اجماع')
+      : t('عدد بزرگ: اجماع منابع');
 
     const xCount=latest?.source_counts?.xau ?? sourceNumbers('xau').length;
     const xSpread=latest?.spread?.xau_pct;
-    els.xauSourceNote.textContent='منبع '+nf.format(xCount)+' • کیفیت '+qualityLabel(latest?.quality?.xau)+(Number.isFinite(Number(xSpread))?' • اختلاف '+pct(xSpread):'');
+    els.xauSourceNote.textContent=t('منبع ')+nf.format(xCount)+t(' • کیفیت ')+qualityLabel(latest?.quality?.xau)+(Number.isFinite(Number(xSpread))?t(' • اختلاف ')+pct(xSpread):'');
 
     const ts=snapshotTs();
-    els.dataAge.textContent=ageLabel(ts)+' پیش';
+    els.dataAge.textContent=ageLabel(ts)+t(' پیش');
     updateFuse(ts);
     drawSpark(els.goldSpark,recentPoints('gold',1),'gold');
   }
@@ -293,7 +295,7 @@
     if(!el) return;
     el.className='move-badge '+(!Number.isFinite(v)?'neutral':v>0?'pos':v<0?'neg':'neutral');
     el.textContent=Number.isFinite(v)?signedPct(v):'—';
-    el.title='تغییر نسبت به نخستین دادهٔ موجود در یک ساعت اخیر';
+    el.title=t('تغییر نسبت به نخستین دادهٔ موجود در یک ساعت اخیر');
   }
 
   function updateFuse(ts){
@@ -301,19 +303,19 @@
     const sec=ageSeconds(ts);
     const freshness=Math.max(0,Math.min(100,100-sec/EXPECTED_DATA_SECONDS*100));
     els.fuseRing.style.setProperty('--fresh',freshness+'%');
-    els.fuseMinutes.textContent=sec<60?'<۱د':nf.format(Math.round(sec/60))+'د';
+    els.fuseMinutes.textContent=sec<60?t('<۱د'):nf.format(Math.round(sec/60))+t('د');
     if(sec<=360){
-      els.fuseState.textContent='بازار تازه';
+      els.fuseState.textContent=t('بازار تازه');
       els.fuseState.className='pos';
-      els.fuseDetail.textContent='آخرین Snapshot نزدیک به چرخه هدف است';
+      els.fuseDetail.textContent=t('آخرین Snapshot نزدیک به چرخه هدف است');
     }else if(sec<=900){
-      els.fuseState.textContent='کمی تأخیر';
+      els.fuseState.textContent=t('کمی تأخیر');
       els.fuseState.className='warn';
-      els.fuseDetail.textContent='GitHub Actions با تأخیر اجرا شده است';
+      els.fuseDetail.textContent=t('GitHub Actions با تأخیر اجرا شده است');
     }else{
-      els.fuseState.textContent='داده کهنه';
+      els.fuseState.textContent=t('داده کهنه');
       els.fuseState.className='neg';
-      els.fuseDetail.textContent='شکاف زمانی وجود دارد؛ عدد ساختگی جایگزین نمی‌شود';
+      els.fuseDetail.textContent=t('شکاف زمانی وجود دارد؛ عدد ساختگی جایگزین نمی‌شود');
     }
   }
 
@@ -325,28 +327,28 @@
 
     const specs=[
       {
-        key:'gold',title:'طلای ۱۸ عیار',unit:'تومان / گرم',
+        key:'gold',title:t('طلای ۱۸ عیار'),unit:t('تومان / گرم'),
         rows:keys.filter(k=>healthy(sources[k]) && Number(sources[k]?.gold18_toman)>0).map(k=>{
           const s=sources[k];
-          return {key:k,name:s.name||k,value:money(s.gold18_toman),detail:'مرجع طلا',time:s.collected_at||s.updated_at};
+          return {key:k,name:sourceName(k,s.name||k),value:money(s.gold18_toman),detail:t('مرجع طلا'),time:s.collected_at||s.updated_at};
         })
       },
       {
-        key:'usd',title:'دلار آزاد',unit:'تومان',
+        key:'usd',title:t('دلار آزاد'),unit:t('تومان'),
         rows:keys.filter(k=>healthy(sources[k]) && (Number(sources[k]?.usd_toman)>0||Number(sources[k]?.usd_buy_toman)>0||Number(sources[k]?.usd_sell_toman)>0)).map(k=>{
           const s=sources[k];
-          let detail='قیمت منبع';
+          let detail=t('قیمت منبع');
           if(Number(s.usd_buy_toman)>0&&Number(s.usd_sell_toman)>0){
-            detail='خرید '+money(s.usd_buy_toman)+' • فروش '+money(s.usd_sell_toman);
+            detail=t('خرید ')+money(s.usd_buy_toman)+t(' • فروش ')+money(s.usd_sell_toman);
           }
-          return {key:k,name:s.name||k,value:money(s.usd_toman||s.usd_sell_toman||s.usd_buy_toman),detail,time:s.collected_at||s.updated_at};
+          return {key:k,name:sourceName(k,s.name||k),value:money(s.usd_toman||s.usd_sell_toman||s.usd_buy_toman),detail,time:s.collected_at||s.updated_at};
         })
       },
       {
-        key:'xau',title:'اونس جهانی',unit:'XAU/USD',
+        key:'xau',title:t('اونس جهانی'),unit:'XAU/USD',
         rows:keys.filter(k=>healthy(sources[k]) && Number(sources[k]?.xau_usd)>0).map(k=>{
           const s=sources[k];
-          return {key:k,name:s.name||k,value:xauMoney(s.xau_usd),detail:'اونس / دلار',time:s.collected_at||s.updated_at};
+          return {key:k,name:sourceName(k,s.name||k),value:xauMoney(s.xau_usd),detail:t('اونس / دلار'),time:s.collected_at||s.updated_at};
         })
       }
     ];
@@ -360,9 +362,9 @@
               '<div class="source-name"><strong>'+escapeHtml(row.name)+'</strong><i class="live-dot"></i></div>'+
               '<div class="source-quote">'+row.value+'</div>'+
               '<div class="source-detail">'+row.detail+'</div>'+
-              '<div class="source-time">'+ageLabel(row.time)+' پیش</div>'+
+              '<div class="source-time">'+ageLabel(row.time)+t(' پیش')+'</div>'+
             '</article>'
-          ).join(''):'<div class="source-empty">منبع سالمی موجود نیست.</div>')+
+          ).join(''):'<div class="source-empty">'+t('منبع سالمی موجود نیست.')+'</div>')+
         '</div>'+
       '</section>'
     ).join('');
@@ -372,26 +374,26 @@
     const counts=latest?.source_counts||{};
     const failedNames=unhealthy.map(k=>{
       const s=sources[k];
-      return (s?.name||k)+(s?.status&&s.status!=='MISSING'?' ('+s.status+')':'');
+      return (sourceName(k,s?.name||k))+(s?.status&&s.status!=='MISSING'?' ('+s.status+')':'');
     });
     els.sourceFooter.textContent=
-      'طلا '+nf.format(counts.gold??sourceNumbers('gold').length)+' منبع • دلار '+nf.format(counts.usd??sourceNumbers('usd').length)+' منبع • اونس '+nf.format(counts.xau??sourceNumbers('xau').length)+' منبع'+
-      (failedNames.length?' • خارج از اجماع: '+failedNames.join('، '):'');
+      t('طلا ')+nf.format(counts.gold??sourceNumbers('gold').length)+t(' منبع • دلار ')+nf.format(counts.usd??sourceNumbers('usd').length)+t(' منبع • اونس ')+nf.format(counts.xau??sourceNumbers('xau').length)+t(' منبع')+
+      (failedNames.length?t(' • خارج از اجماع: ')+failedNames.join(t('، ')):'');
   }
 
   function selectChartSeries(){
     if(chartHours<=72){
-      return {arr:recentPoints(chartAsset,chartHours),source:'اجماع Karen Fuse',mode:'intraday'};
+      return {arr:recentPoints(chartAsset,chartHours),source:t('اجماع Karen Fuse'),mode:'intraday'};
     }
     const compact=compactPoints(chartAsset,chartHours);
     if(compact.length>=2){
       const coverage=(compact[compact.length-1].ts-compact[0].ts)/3600e3;
       if(coverage>=Math.min(chartHours*.8,chartHours-24)){
-        return {arr:compact,source:'اجماع Karen Fuse • آرشیو فشرده',mode:'compact'};
+        return {arr:compact,source:t('اجماع Karen Fuse • آرشیو فشرده'),mode:'compact'};
       }
     }
     const daily=dailyPoints(chartAsset,chartHours);
-    return {arr:daily,source:'TGJU • تاریخچه روزانه',mode:'daily'};
+    return {arr:daily,source:t('TGJU • تاریخچه روزانه'),mode:'daily'};
   }
 
   function updateRangeButtons(){
@@ -401,7 +403,7 @@
       if(h<=72) points=recentPoints(chartAsset,h);
       else points=compactPoints(chartAsset,h).length>=2?compactPoints(chartAsset,h):dailyPoints(chartAsset,h);
       btn.disabled=points.length<2;
-      btn.title=btn.disabled?'داده کافی برای این بازه هنوز در دسترس نیست':'';
+      btn.title=btn.disabled?t('داده کافی برای این بازه هنوز در دسترس نیست'):'';
       if(btn.classList.contains('active')&&btn.disabled){
         btn.classList.remove('active');
         const fallback=[...document.querySelectorAll('.range-btn')].find(b=>!b.disabled);
@@ -411,9 +413,9 @@
   }
 
   function formatCoverage(h){
-    if(h<1) return nf.format(Math.max(1,Math.round(h*60)))+' دقیقه';
-    if(h<24) return nf.format(Math.round(h*10)/10)+' ساعت';
-    return nf.format(Math.round(h/24*10)/10)+' روز';
+    if(h<1) return nf.format(Math.max(1,Math.round(h*60)))+t(' دقیقه');
+    if(h<24) return nf.format(Math.round(h*10)/10)+t(' ساعت');
+    return nf.format(Math.round(h/24*10)/10)+t(' روز');
   }
 
   function prepareCanvas(canvas){
@@ -434,13 +436,13 @@
     ctx.clearRect(0,0,W,H);
     els.chartEmpty.hidden=arr.length>=2;
 
-    const titles={gold:'طلای ۱۸ عیار',usd:'دلار آزاد',xau:'اونس جهانی طلا'};
+    const titles={gold:t('طلای ۱۸ عیار'),usd:t('دلار آزاد'),xau:t('اونس جهانی طلا')};
     els.chartTitle.textContent=titles[chartAsset];
     els.chartSource.textContent=source;
 
     if(arr.length<2){
       els.rangeChange.textContent='—';els.rangeLow.textContent='—';els.rangeHigh.textContent='—';els.rangeCoverage.textContent='—';
-      els.chartLastPoint.textContent='بدون داده';
+      els.chartLastPoint.textContent=t('بدون داده');
       els.chartGap.textContent='—';
       chartRender=null;
       els.chartTooltip.hidden=true;
@@ -515,7 +517,7 @@
     els.rangeLow.textContent=displayValue(min0);
     els.rangeHigh.textContent=displayValue(max0);
     els.rangeCoverage.textContent=formatCoverage((arr[arr.length-1].ts-arr[0].ts)/3600e3);
-    els.chartLastPoint.textContent=mode==='daily'?dtf.format(new Date(last.ts)):ageLabel(last.ts)+' پیش';
+    els.chartLastPoint.textContent=mode==='daily'?dtf.format(new Date(last.ts)):ageLabel(last.ts)+t(' پیش');
 
     let largestGap=0,gapCount=0;
     for(let i=1;i<arr.length;i++){
@@ -527,13 +529,13 @@
     if(mode==='intraday' && (tailGap>GAP_WARN_MS || largestGap>GAP_WARN_MS)){
       const g=Math.max(tailGap,largestGap);
       const parts=[];
-      if(gapCount) parts.push(nf.format(gapCount)+' شکاف بین نقاط');
-      if(tailGap>GAP_WARN_MS) parts.push('آخرین داده '+formatCoverage(tailGap/3600e3)+' قبل');
-      parts.push('بزرگ‌ترین '+formatCoverage(g/3600e3));
+      if(gapCount) parts.push(nf.format(gapCount)+t(' شکاف بین نقاط'));
+      if(tailGap>GAP_WARN_MS) parts.push(t('آخرین داده ')+formatCoverage(tailGap/3600e3)+t(' قبل'));
+      parts.push(t('بزرگ‌ترین ')+formatCoverage(g/3600e3));
       els.chartGap.textContent=parts.join(' • ');
       els.chartGap.className='warn';
     }else{
-      els.chartGap.textContent=mode==='daily'?'کندل روزانه':'بدون شکاف بزرگ';
+      els.chartGap.textContent=mode==='daily'?t('کندل روزانه'):t('بدون شکاف بزرگ');
       els.chartGap.className='';
     }
 
@@ -608,7 +610,7 @@
   }
 
   function formatCalcResult(value,unit){
-    return unit==='gold'?grams(value)+' گرم':money(value)+' تومان';
+    return unit==='gold'?grams(value)+t(' گرم'):money(value)+t(' تومان');
   }
 
   function renderCalculator(){
@@ -618,8 +620,8 @@
     const fee=currentCalcFee();
     if(document.activeElement!==els.calcFee) els.calcFee.value=String(Number.isFinite(fee)?fee:0.5);
 
-    const selected={price:marketConsensusPrice(),label:'اجماع بازار'};
-    els.calcReferenceNote.textContent='مرجع: اجماع بازار • Snapshot '+ageLabel(snapshotTs())+' پیش';
+    const selected={price:marketConsensusPrice(),label:t('اجماع بازار')};
+    els.calcReferenceNote.textContent=t('مرجع: اجماع بازار • Snapshot ')+ageLabel(snapshotTs())+t(' پیش');
 
     const inputType=c.lastInput==='gold'?'gold':'toman';
     const inputValue=inputType==='gold'?num(els.calcGold.value):num(els.calcToman.value);
@@ -636,14 +638,14 @@
       if(inputType==='gold' && document.activeElement!==els.calcToman) els.calcToman.value=nf.format(Math.round(result.finalResult));
     }
 
-    els.invoiceDirection.textContent=c.direction==='buy'?'خرید':'فروش';
-    els.invoiceReference.textContent=selected.price?money(selected.price)+' تومان • '+selected.label:'—';
+    els.invoiceDirection.textContent=c.direction==='buy'?t('خرید'):t('فروش');
+    els.invoiceReference.textContent=selected.price?money(selected.price)+t(' تومان • ')+selected.label:'—';
     els.invoiceInput.textContent=result
-      ? (inputType==='toman'?money(result.inputValue)+' تومان':grams(result.inputValue)+' گرم')
+      ? (inputType==='toman'?money(result.inputValue)+t(' تومان'):grams(result.inputValue)+t(' گرم'))
       : '—';
     els.invoiceGross.textContent=result?formatCalcResult(result.grossResult,result.grossResultUnit):'—';
     els.invoiceFeePct.textContent=Number.isFinite(fee)?pct(fee):'—';
-    els.invoiceFeeAmount.textContent=result?money(result.feeAmount)+' تومان':'—';
+    els.invoiceFeeAmount.textContent=result?money(result.feeAmount)+t(' تومان'):'—';
     els.invoiceFinal.textContent=result?formatCalcResult(result.finalResult,result.finalResultUnit):'—';
     els.invoiceTimestamp.textContent=snapshotTs()?dtf.format(new Date(snapshotTs())):'—';
     els.invoiceSourceCount.textContent=nf.format(latest?.source_counts?.gold ?? sourceNumbers('gold').length);
@@ -728,7 +730,7 @@
   els.calcGold.addEventListener('blur',()=>{formatGoldField(els.calcGold);renderCalculator();});
 
   function updateNet(){
-    els.netStatus.textContent=navigator.onLine?'آنلاین':'آفلاین';
+    els.netStatus.textContent=navigator.onLine?t('آنلاین'):t('آفلاین');
     els.netStatus.classList.toggle('neg',!navigator.onLine);
   }
   window.addEventListener('online',()=>{updateNet();refreshMarket({includeHistory:true,includeLong:true});});
@@ -744,6 +746,9 @@
     els.calcFee.value=String(currentCalcFee());
   }
 
+  window.addEventListener('karen-fuse-language-change',()=>{
+    formatMoneyField(els.calcToman);formatGoldField(els.calcGold);updateNet();renderAll();
+  });
   hydrate();
   updateNet();
   renderAll();
@@ -753,7 +758,7 @@
   setInterval(()=>refreshMarket({includeHistory:false,includeLong:true}),LONG_HISTORY_POLL_MS);
   setInterval(()=>{
     if(snapshotTs()){
-      els.dataAge.textContent=ageLabel(snapshotTs())+' پیش';
+      els.dataAge.textContent=ageLabel(snapshotTs())+t(' پیش');
       updateFuse(snapshotTs());
       if(chartHours<=72) drawMarketChart();
     }

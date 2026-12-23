@@ -4,9 +4,6 @@
   const scales = { grams: 1_000_000n, price: 1n, fee: 10_000n };
   const feeDivisor = 100n * scales.fee;
   const bounds = { grams: 1_000_000_000_000n, price: 1_000_000_000_000n, fee: feeDivisor };
-  const amount = new Intl.NumberFormat('fa-IR');
-  const weight = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 6 });
-  const percent = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 });
 
   function decimal(raw, key) {
     const fixed = { grams: 6, price: 0, fee: 4 }[key];
@@ -47,6 +44,10 @@
 
   if (typeof module === 'object' && module.exports) module.exports = { decimal, parseRow, calcRow, calculate };
   if (!root.document) return;
+  const {t,numberFormat,dateFormat}=root.KarenLanguage||{t:v=>v,numberFormat:o=>new Intl.NumberFormat('fa-IR',o),dateFormat:o=>new Intl.DateTimeFormat('fa-IR',o)};
+  const amount=numberFormat();
+  const weight=numberFormat({maximumFractionDigits:6});
+  const percent=numberFormat({maximumFractionDigits:4});
   const by = id => document.getElementById(id);
   const node = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
   const g = n => weight.format(Number(n) / Number(scales.grams));
@@ -60,7 +61,7 @@
 
   const now = new Date();
   by('date').value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-  const datePrintable = v => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(v + 'T12:00:00Z'));
+  const datePrintable = v => dateFormat( { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(v + 'T12:00:00Z'));
   const addPair = (el, name, value) => { el.append(node('dt', name), node('dd', value)); };
   const hasDraft = () => inputIds.some(id => by(id).value.trim() !== by(id).defaultValue.trim());
   function printState() {
@@ -73,14 +74,14 @@
   function invalidate() {
     issued = false;
     printState();
-    by('hint').textContent = editing !== null ? 'تغییر قلم فعلی را ثبت یا ویرایش را لغو کن.'
-      : hasDraft() ? 'قبل از صدور، قلم فعلی را اضافه یا پاک کن.'
-      : rows.length ? 'برای صدور، «ایجاد فاکتور» را بزن.' : 'برای ایجاد فاکتور، اول یک ردیف به پیش‌فاکتور اضافه کن.';
+    by('hint').textContent = editing !== null ? t('تغییر قلم فعلی را ثبت یا ویرایش را لغو کن.')
+      : hasDraft() ? t('قبل از صدور، قلم فعلی را اضافه یا پاک کن.')
+      : rows.length ? t('برای صدور، «ایجاد فاکتور» را بزن.') : t('برای ایجاد فاکتور، اول یک ردیف به پیش‌فاکتور اضافه کن.');
   }
   function resetForm() {
     editing = null;
     by('line-form').reset();
-    by('add-line').textContent = 'افزودن به پیش‌فاکتور';
+    by('add-line').textContent = t('افزودن به پیش‌فاکتور');
     by('cancel-edit').hidden = true;
     by('form-error').textContent = '';
   }
@@ -89,23 +90,23 @@
     list.replaceChildren();
     rows.forEach((r, i) => {
       const li = node('li', '');
-      li.append(node('span', fm(i + 1) + ' · ' + r.item + ' · ' + g(r.grams) + ' گرم'));
-      const edit = node('button', 'ویرایش'), remove = node('button', 'حذف');
+      li.append(node('span', fm(i + 1) + ' · ' + (r.input.item.trim()?r.item:t(r.item)) + ' · ' + g(r.grams) + t(' گرم')));
+      const edit = node('button', t('ویرایش')), remove = node('button', t('حذف'));
       edit.type = remove.type = 'button';
-      edit.setAttribute('aria-label', 'ویرایش ردیف ' + fm(i + 1));
-      remove.setAttribute('aria-label', 'حذف ردیف ' + fm(i + 1));
+      edit.setAttribute('aria-label', t('ویرایش ردیف ') + fm(i + 1));
+      remove.setAttribute('aria-label', t('حذف ردیف ') + fm(i + 1));
       edit.onclick = () => {
         if (editing === i) { by('item').focus(); return; }
         if (editing !== null || hasDraft()) {
           by('form-error').textContent = editing !== null
-            ? 'قبل از رفتن به ردیف دیگر، ویرایش فعلی را ثبت یا لغو کن.'
-            : 'قبل از ویرایش ردیف‌ ثبت‌شده، قلم تازه را اضافه یا پاک کن.';
+            ? t('قبل از رفتن به ردیف دیگر، ویرایش فعلی را ثبت یا لغو کن.')
+            : t('قبل از ویرایش ردیف‌ ثبت‌شده، قلم تازه را اضافه یا پاک کن.');
           by('item').focus();
           return;
         }
         editing = i;
         for (const id of inputIds) by(id).value = r.input[id];
-        by('add-line').textContent = 'ثبت تغییر ردیف';
+        by('add-line').textContent = t('ثبت تغییر ردیف');
         by('cancel-edit').hidden = false;
         by('form-error').textContent = '';
         invalidate();
@@ -113,7 +114,7 @@
       };
       remove.onclick = () => {
         if (editing === i) {
-          by('form-error').textContent = 'قبل از حذف این ردیف، ویرایش فعلی را ثبت یا لغو کن.';
+          by('form-error').textContent = t('قبل از حذف این ردیف، ویرایش فعلی را ثبت یا لغو کن.');
           by('item').focus();
           return;
         }
@@ -136,11 +137,11 @@
     const input = rowValues();
     const { row, error } = parseRow(input);
     if (error) {
-      by('form-error').textContent = 'مقدار «' + error + '» را بررسی کن. وزن تا ۶ رقم اعشار، قیمت به تومان کامل و کارمزد تا ۱۰۰٪ پذیرفته می‌شود.';
+      by('form-error').textContent = t('مقدار «') + t(error) + t('» را بررسی کن. وزن تا ۶ رقم اعشار، قیمت به تومان کامل و کارمزد تا ۱۰۰٪ پذیرفته می‌شود.');
       return;
     }
     if (editing === null && rows.length >= 100) {
-      by('form-error').textContent = 'حداکثر ۱۰۰ قلم در یک فاکتور.';
+      by('form-error').textContent = t('حداکثر ۱۰۰ قلم در یک فاکتور.');
       return;
     }
     if (editing === null) rows.push({ ...row, input });
@@ -148,7 +149,7 @@
     resetForm();
     renderEditors();
     invalidate();
-    by('hint').textContent = fm(rows.length) + ' قلم ثبت شد.';
+    by('hint').textContent = fm(rows.length) + t(' قلم ثبت شد.');
     by('item').focus();
   });
   by('cancel-edit').onclick = () => { resetForm(); invalidate(); };
@@ -157,22 +158,26 @@
   for (const id of ['side', 'reference', 'date', 'issuer', 'recipient', 'notes']) by(id).addEventListener('input', invalidate);
   by('prepare').onclick = () => {
     if (!rows.length || editing !== null || hasDraft() || !by('date').reportValidity()) return;
-    if (!window.confirm('آیا فاکتور صادر شود؟')) return;
+    if (!window.confirm(t('آیا فاکتور صادر شود؟'))) return;
+    renderPaper();
+    by('paper').focus();
+  };
+  function renderPaper(){
     const side = by('side').value;
     const buy = side === 'buy';
     const info = by('doc-info');
     info.replaceChildren();
-    by('paper-title').textContent = buy ? 'فاکتور خرید طلا' : 'فاکتور فروش طلا';
-    addPair(info, 'تاریخ', datePrintable(by('date').value));
-    for (const [id, label] of [['reference', 'شماره'], ['issuer', 'صادرکننده'], ['recipient', 'طرف معامله']]) {
+    by('paper-title').textContent = buy ? t('فاکتور خرید طلا') : t('فاکتور فروش طلا');
+    addPair(info, t('تاریخ'), datePrintable(by('date').value));
+    for (const [id, label] of [['reference', t('شماره')], ['issuer', t('صادرکننده')], ['recipient', t('طرف معامله')]]) {
       const v = by(id).value.trim();
       if (v) addPair(info, label, v);
     }
-    const labels = ['ردیف', 'شرح', 'وزن (گرم)', 'قیمت هر گرم', 'بهای طلا', buy ? 'افزایش کارمزد' : 'کسر کارمزد', 'مبلغ ردیف'];
+    const labels = [t('ردیف'), t('شرح'), t('وزن (گرم)'), t('قیمت هر گرم'), t('بهای طلا'), buy ? t('افزایش کارمزد') : t('کسر کارمزد'), t('مبلغ ردیف')];
     by('paper-rows').replaceChildren(...rows.map((row, i) => {
       const tr = node('tr', '');
       const { base, fee, final } = calcRow(row, side);
-      const vals = [fm(i + 1), row.item, g(row.grams), fm(row.price), fm(base), fm(fee) + ' (' + f(row.fee) + '٪)', fm(final)];
+      const vals = [fm(i + 1), row.input.item.trim()?row.item:t(row.item), g(row.grams), fm(row.price), fm(base), fm(fee) + ' (' + f(row.fee) + t('٪') + ')', fm(final)];
       vals.forEach((val, j) => {
         const td = node('td', val);
         td.dataset.caption = labels[j];
@@ -183,18 +188,23 @@
     const totals = by('totals');
     const sums = calculate(rows, side);
     totals.replaceChildren();
-    addPair(totals, 'وزن کل', g(sums.grams) + ' گرم');
-    addPair(totals, 'جمع بهای طلا', fm(sums.base) + ' تومان');
-    addPair(totals, buy ? 'جمع کارمزد افزوده' : 'جمع کارمزد کسرشده', fm(sums.fee) + ' تومان');
-    addPair(totals, buy ? 'مبلغ قابل پرداخت' : 'مبلغ قابل دریافت', fm(sums.final) + ' تومان');
+    addPair(totals, t('وزن کل'), g(sums.grams) + t(' گرم'));
+    addPair(totals, t('جمع بهای طلا'), fm(sums.base) + t(' تومان'));
+    addPair(totals, buy ? t('جمع کارمزد افزوده') : t('جمع کارمزد کسرشده'), fm(sums.fee) + t(' تومان'));
+    addPair(totals, buy ? t('مبلغ قابل پرداخت') : t('مبلغ قابل دریافت'), fm(sums.final) + t(' تومان'));
     const notes = by('notes').value.trim();
-    by('paper-notes').textContent = notes ? 'توضیحات: ' + notes : '';
+    by('paper-notes').textContent = notes ? t('توضیحات: ') + notes : '';
     by('paper-notes').hidden = !notes;
     issued = true;
     printState();
-    by('hint').textContent = 'فاکتور آمادهٔ چاپ یا ذخیرهٔ PDF است.';
-    by('paper').focus();
-  };
+    by('hint').textContent = t('فاکتور آمادهٔ چاپ یا ذخیرهٔ PDF است.');
+  }
+  root.addEventListener('karen-fuse-language-change',()=>{
+    renderEditors();
+    by('add-line').textContent=editing===null?t('افزودن به پیش‌فاکتور'):t('ثبت تغییر ردیف');
+    by('form-error').textContent='';
+    if(issued) renderPaper();else invalidate();
+  });
   by('print').onclick = by('print-from-paper').onclick = () => { if (issued) window.print(); };
   try {
     const key = 'karen-fuse-invoice-handoff-v1';
@@ -210,7 +220,7 @@
         by('side').value = transfer.direction;
         rows.push({ ...row, input });
         renderEditors();
-        by('hint').textContent = 'محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.';
+        by('hint').textContent = t('محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.');
       }
     }
   } catch { /* No durable storage or network transfer is needed for the editor. */ }
