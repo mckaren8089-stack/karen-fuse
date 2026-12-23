@@ -19,7 +19,7 @@
       <p>اقلام را وارد کن، فاکتور را پیش‌نمایش بگیر و چاپ یا به‌صورت PDF ذخیره کن. اطلاعات فرم فقط تا وقتی این صفحه باز است می‌ماند و ارسال نمی‌شود.</p>
     </header>
     <section id="editor" aria-labelledby="editor-title">
-      <h2 id="editor-title">مشخصات فاکتور</h2>
+      <h2 id="editor-title">پیش‌فاکتور</h2>
       <div class="fields">
         <label>نوع معامله
           <select id="side">
@@ -27,12 +27,7 @@
             <option value="sell">فروش — مبلغ قابل دریافت</option>
           </select>
         </label>
-        <label>شمارهٔ فاکتور (اختیاری)<input id="reference" maxlength="40" autocomplete="off"></label>
-        <label>تاریخ<input id="date" type="date" required></label>
-        <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
-        <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
       </div>
-      <h2>پیش‌فاکتور</h2>
       <form id="line-form" autocomplete="off">
         <div class="fields">
           <label>شرح قلم<input id="item" maxlength="100" placeholder="طلای ۱۸ عیار"></label>
@@ -57,6 +52,13 @@
         </div>
       </form>
       <ul id="line-editors" aria-label="اقلام افزوده‌شده"></ul>
+      <h2>مشخصات فاکتور</h2>
+      <div class="fields">
+        <label>شمارهٔ فاکتور (اختیاری)<input id="reference" maxlength="40" autocomplete="off"></label>
+        <label>تاریخ<input id="date" type="date" required></label>
+        <label>صادرکننده (اختیاری)<input id="issuer" maxlength="80" autocomplete="off"></label>
+        <label>طرف معامله (اختیاری)<input id="recipient" maxlength="80" autocomplete="off"></label>
+      </div>
       <label>توضیحات (اختیاری)<textarea id="notes" rows="2" maxlength="400" autocomplete="off"></textarea></label>
       <div class="actions">
         <button id="prepare" type="button" disabled>ایجاد فاکتور</button>
