@@ -1,18 +1,9 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-24T20:00:44Z",
+  "fetched_at": "2026-12-25T02:01:48Z",
   "series": {
     "gold": [
-      {
-        "date": "2025-04-06",
-        "open": 7983600.0,
-        "low": 7814800.0,
-        "high": 8044500.0,
-        "close": 7823600.0,
-        "change": 162700.0,
-        "change_pct": 2.08
-      },
       {
         "date": "2025-04-07",
         "open": 7824300.0,
@@ -4503,18 +4494,18 @@
         "close": 25036900.0,
         "change": 147800.0,
         "change_pct": 0.59
+      },
+      {
+        "date": "2026-12-24",
+        "open": 25036700.0,
+        "low": 24885900.0,
+        "high": 25036900.0,
+        "close": 24931400.0,
+        "change": 105500.0,
+        "change_pct": 0.42
       }
     ],
     "usd": [
-      {
-        "date": "2025-04-06",
-        "open": 104535.0,
-        "low": 104530.0,
-        "high": 105770.0,
-        "close": 105555.0,
-        "change": 1035.0,
-        "change_pct": 0.99
-      },
       {
         "date": "2025-04-07",
         "open": 105810.0,
@@ -9005,27 +8996,18 @@
         "close": 289500.0,
         "change": 590.0,
         "change_pct": 0.2
+      },
+      {
+        "date": "2026-12-24",
+        "open": 289940.0,
+        "low": 288700.0,
+        "high": 290500.0,
+        "close": 289710.0,
+        "change": 210.0,
+        "change_pct": 0.07
       }
     ],
     "xau": [
-      {
-        "date": "2025-03-14",
-        "open": 2988.38,
-        "low": 2978.41,
-        "high": 3005.08,
-        "close": 2984.42,
-        "change": 3.34,
-        "change_pct": 0.11
-      },
-      {
-        "date": "2025-03-17",
-        "open": 2985.8,
-        "low": 2982.13,
-        "high": 3002.23,
-        "close": 3001.47,
-        "change": 17.05,
-        "change_pct": 0.57
-      },
       {
         "date": "2025-03-18",
         "open": 2999.11,
@@ -13507,12 +13489,26 @@
         "close": 3593.79,
         "change": 51.76,
         "change_pct": 1.44
+      },
+      {
+        "date": "2026-12-23",
+        "open": 3595.41,
+        "low": 3569.19,
+        "high": 3616.3,
+        "close": 3616.3,
+        "change": 22.51,
+        "change_pct": 0.63
+      },
+      {
+        "date": "2026-12-24",
+        "open": 3619.42,
+        "low": 3604.28,
+        "high": 3662.05,
+        "close": 3638.64,
+        "change": 22.34,
+        "change_pct": 0.62
       }
     ]
   },
-  "errors": {
-    "gold": "HTTPError: HTTP Error 500: Internal Server Error",
-    "usd": "HTTPError: HTTP Error 500: Internal Server Error",
-    "xau": "HTTPError: HTTP Error 500: Internal Server Error"
-  }
+  "errors": {}
 }
