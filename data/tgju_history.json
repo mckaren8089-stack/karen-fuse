@@ -1,7 +1,7 @@
 {
   "version": 1,
   "provider": "TGJU",
-  "fetched_at": "2026-12-26T02:11:08Z",
+  "fetched_at": "2026-12-26T08:12:26Z",
   "series": {
     "gold": [
       {
@@ -9009,6 +9009,15 @@
     ],
     "xau": [
       {
+        "date": "2025-03-18",
+        "open": 2999.11,
+        "low": 2999.11,
+        "high": 3038.45,
+        "close": 3033.95,
+        "change": 32.48,
+        "change_pct": 1.08
+      },
+      {
         "date": "2025-03-19",
         "open": 3032.2,
         "low": 3022.73,
@@ -13498,15 +13507,6 @@
         "close": 3638.64,
         "change": 22.34,
         "change_pct": 0.62
-      },
-      {
-        "date": "2026-12-25",
-        "open": 3631.41,
-        "low": 3631.41,
-        "high": 3638.64,
-        "close": 3638.64,
-        "change": null,
-        "change_pct": null
       }
     ]
   },
