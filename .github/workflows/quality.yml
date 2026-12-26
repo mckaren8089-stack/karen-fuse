@@ -61,6 +61,23 @@ jobs:
       - name: Replay healthy, stale, and unavailable providers
         run: python scripts/test_source_isolation.py
 
+  invoice-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pinned browser test tooling
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.58.0
+          python -m playwright install --with-deps chromium
+      - name: Test invoice quote acceptance and dashboard handoff
+        run: python scripts/test_invoice_quote_browser.py
+
   live-source-diagnostics:
     name: Live market provider diagnostics
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
