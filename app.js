@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.7.6';
+  const VERSION = '0.7.7';
   const STORE_KEY = 'karenFuse.v043';
   const LEGACY_KEYS = ['karenFuse.v04','karenFuse.v03','karenFuse.v02'];
   const RAW_BASE = 'https://raw.githubusercontent.com/mckaren8089-stack/karen-fuse/main/data';
@@ -665,7 +665,7 @@
       const estimate = window.KarenCalc?.calculate({ direction, inputType, inputValue, price, feePct });
       const grams = inputType === 'gold' ? inputValue : estimate?.finalResult;
       if (!estimate || !Number.isFinite(grams) || grams <= 0 || !Number.isInteger(price)) return;
-      sessionStorage.setItem(target, JSON.stringify({ createdAt: Date.now(), direction, grams: grams.toFixed(6), price: String(price), fee: feePct.toFixed(4), quote: {consensus:{gold18_toman:price}, snapshot_ts:snapshotTs(), source_counts:{gold:latest?.source_counts?.gold ?? latest?.gold_source_count}} }));
+      sessionStorage.setItem(target, JSON.stringify({ createdAt: Date.now(), direction, grams: grams.toFixed(6), price: String(price), fee: feePct.toFixed(4), quote: {consensus:{gold18_toman:price}, snapshot_ts:snapshotTs(), source_counts:{gold:latest?.source_counts?.gold ?? latest?.gold_source_count}, quality:{gold:latest?.quality?.gold}, spread:{gold_pct:latest?.spread?.gold_pct}} }));
     } catch { /* The invoice editor remains usable when browser storage is unavailable. */ }
   });
 

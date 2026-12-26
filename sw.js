@@ -1,6 +1,6 @@
-const CACHE='karen-fuse-v0.7.6-invoice2';
+const CACHE='karen-fuse-v0.7.7-invoice2';
 const ROOT = new URL(self.registration.scope).pathname;
-const ASSETS=['./','./index.html','./style.css?v=0.7.6','./calc.js?v=0.7.6','./app.js?v=0.7.6','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=6','./invoice.css?v=4','./language.js?v=2','./visit.js','./notice-client.mjs','./owner-public.mjs'];
+const ASSETS=['./','./index.html','./style.css?v=0.7.7','./calc.js?v=0.7.7','./app.js?v=0.7.7','./manifest.webmanifest','./icon.svg?v=0.7.2','./invoice.html','./invoice.js?v=7','./invoice.css?v=4','./language.js?v=2','./visit.js','./notice-client.mjs','./owner-public.mjs'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))).then(()=>self.skipWaiting()));

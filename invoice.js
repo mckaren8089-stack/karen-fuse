@@ -63,6 +63,11 @@
     if (!Number.isSafeInteger(price) || price <= 0 || BigInt(price) > bounds.price ||
         !Number.isInteger(count) || count < 2 || !Number.isFinite(timestamp) ||
         timestamp > now + 60000 || now - timestamp > 900000) return null;
+    const q = snapshot?.quality?.gold;
+    const spread = snapshot?.spread?.gold_pct;
+    if (!q || !['medium', 'high'].includes(q.level) || q.source_count !== count ||
+        !Number.isFinite(q.spread_pct) || q.spread_pct < 0 || q.spread_pct > 3 ||
+        spread !== q.spread_pct) return null;
     return { price: String(price), timestamp, count };
   }
   function gramsText(n) {
@@ -314,9 +319,13 @@
       if (row) {
         by('side').value = transfer.direction;
         const suppliedQuote=marketQuote(transfer.quote);
-        rows.push({ ...row, input, quote:suppliedQuote?.price===input.price?suppliedQuote:null });
-        renderEditors();
-        by('hint').textContent = t('محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.');
+        if (suppliedQuote?.price === input.price) {
+          rows.push({ ...row, input, quote:suppliedQuote });
+          renderEditors();
+          by('hint').textContent = t('محاسبهٔ ماشین‌حساب به پیش‌فاکتور اضافه شد. برای صدور، «ایجاد فاکتور» را بزن.');
+        } else {
+          by('hint').textContent = t('اجماع تازه در دسترس نیست؛ قیمت دستی را انتخاب کن یا دوباره تلاش کن.');
+        }
       }
     }
   } catch { /* No durable storage or network transfer is needed for the editor. */ }
