@@ -24,7 +24,7 @@ for (const fee of [0n,5000n,200000n]) for(const side of ['buy','sell']){
 }
 assert.equal(weightForBudget(budget,price,1000000n,'sell'),null);
 assert.equal(weightForBudget(1n,price,0n,'buy'),null);
-const ts=Date.now(), snapshot={snapshot_ts:new Date(ts).toISOString(),consensus:{gold18_toman:30000000},source_counts:{gold:3}};
+const ts=Date.now(), snapshot={snapshot_ts:new Date(ts).toISOString(),consensus:{gold18_toman:30000000},source_counts:{gold:3},quality:{gold:{level:'high',source_count:3,spread_pct:0.8}},spread:{gold_pct:0.8}};
 assert.deepEqual(marketQuote(snapshot,ts),{price:'30000000',timestamp:ts,count:3});
 assert.equal(marketQuote({...snapshot,source_counts:{gold:1}},ts),null);
 assert.equal(marketQuote(snapshot,ts+900001),null);
@@ -32,3 +32,9 @@ assert.equal(marketQuote(snapshot,ts-60001),null);
 assert.equal(marketQuote({...snapshot,consensus:{gold18_toman:0}},ts),null);
 assert.equal(marketQuote(null,ts),null);
 console.log('budget and public consensus gates: ok');
+
+assert.equal(marketQuote({...snapshot,quality:{gold:{level:'low',source_count:3,spread_pct:20}},spread:{gold_pct:20}},ts),null);
+assert.equal(marketQuote({...snapshot,quality:undefined},ts),null);
+assert.equal(marketQuote({...snapshot,quality:{gold:{level:'medium',source_count:2,spread_pct:1}},spread:{gold_pct:1}},ts),null);
+assert.equal(marketQuote({...snapshot,spread:{gold_pct:20}},ts),null);
+console.log('quality and spread regression gates: ok');
