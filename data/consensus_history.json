@@ -136080,6 +136080,39 @@
           "spread_pct": 0.1094
         }
       }
+    },
+    {
+      "ts": "2026-12-28T06:30:56Z",
+      "gold18_toman": 24696430.0,
+      "usd_toman": 286350.0,
+      "xau_usd": 3607.6,
+      "source_counts": {
+        "gold": 3,
+        "usd": 2,
+        "xau": 2
+      },
+      "spread": {
+        "gold_pct": 0.6634,
+        "usd_pct": 0.2445,
+        "xau_pct": 0.0249
+      },
+      "quality": {
+        "gold": {
+          "level": "high",
+          "source_count": 3,
+          "spread_pct": 0.6634
+        },
+        "usd": {
+          "level": "medium",
+          "source_count": 2,
+          "spread_pct": 0.2445
+        },
+        "xau": {
+          "level": "medium",
+          "source_count": 2,
+          "spread_pct": 0.0249
+        }
+      }
     }
   ]
 }
